@@ -124,8 +124,8 @@ locals {
           RAILWAY_TOKEN             = "prd.RAILWAY_TOKEN"
           RAILWAY_TOKEN_DEVELOPMENT = "prd.RAILWAY_TOKEN_DEVELOPMENT"
         }
-        variables   = {}
-        literals    = {}
+        variables = {}
+        literals  = {}
       }
       "db-ops" = {
         repo        = "db-ops"
