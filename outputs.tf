@@ -152,6 +152,11 @@ output "pages_subdomains" {
   value       = { for name, project in cloudflare_pages_project.site : name => project.subdomain }
 }
 
+output "cloudflare_account_id" {
+  description = "The Cloudflare account the Pages projects live in, for the sites' pipeline deploys. Not a secret."
+  value       = var.cloudflare_account_id
+}
+
 output "ci_roles" {
   description = "Repository variables for this repo's workflow: AWS_PLAN_ROLE_ARN and AWS_APPLY_ROLE_ARN."
   value = {

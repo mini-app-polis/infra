@@ -493,6 +493,12 @@ The pipeline's deploy needs its own token, kept in the site's repository as
 `CLOUDFLARE_PAGES_API_TOKEN`: Account → Cloudflare Pages → Edit, and
 nothing else. It is not one of the two tokens above.
 
+The pipeline builds the site in GitHub Actions, not in Pages, so a site
+whose bundle carries build-time values gets them as its repository's
+Actions variables, from the same Doppler values its Pages project holds
+(`doppler/github.tf`), along with `CLOUDFLARE_ACCOUNT_ID` and its pages.dev
+addresses, `SITE_URL_PRODUCTION` and `SITE_URL_DEVELOPMENT`.
+
 **The api-per-ip-burst block.** `api.kaianolevine.com` has one rate-limiting
 rule (`cloudflare_rules.tf`): 50 requests per 10 s per IP, blocked for 10 s.
 The Free plan's rule keys only on the IP and can't read headers, so it can't

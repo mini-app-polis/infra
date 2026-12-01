@@ -70,6 +70,17 @@ locals {
     for name, host in local.root.pages_subdomains : name => "https://dev.${host}"
   }, {})
 
+  # And its production URL on pages.dev, where the pipeline verifies a
+  # release, outside the custom domain's bot protection.
+  pages_production_urls = try({
+    for name, host in local.root.pages_subdomains : name => "https://${host}"
+  }, {})
+
+  # What a Pages site's pipeline deploy names its project's account by.
+  # Until the root has applied its cloudflare_account_id output there is
+  # nothing to add.
+  pages_account = try({ CLOUDFLARE_ACCOUNT_ID = local.root.cloudflare_account_id }, {})
+
   # A workflow's own machine key, synced to the one repository whose
   # workflow presents it (repository → secret name).
   workflow_machine_keys = {
@@ -96,7 +107,10 @@ locals {
       "api-deejaytools" = {
         repo        = "api-deejaytools"
         environment = null
-        secrets     = { RAILWAY_TOKEN = "prd.RAILWAY_TOKEN" }
+        secrets = {
+          RAILWAY_TOKEN             = "prd.RAILWAY_TOKEN"
+          RAILWAY_TOKEN_DEVELOPMENT = "prd.RAILWAY_TOKEN_DEVELOPMENT"
+        }
         variables = {
           API_URL_DEVELOPMENT = "prd.DEEJAYTOOLS_API_DEV"
           API_URL_PRODUCTION  = "prd.DEEJAYTOOLS_API"
@@ -106,7 +120,10 @@ locals {
       "api-kaianolevine-com" = {
         repo        = "api-kaianolevine-com"
         environment = null
-        secrets     = { RAILWAY_TOKEN = "prd.RAILWAY_TOKEN" }
+        secrets = {
+          RAILWAY_TOKEN             = "prd.RAILWAY_TOKEN"
+          RAILWAY_TOKEN_DEVELOPMENT = "prd.RAILWAY_TOKEN_DEVELOPMENT"
+        }
         variables   = {}
         literals    = {}
       }
@@ -129,13 +146,22 @@ locals {
         repo        = "deejaytools-com"
         environment = null
         secrets     = { CONTRACT_CLERK_SECRET_KEY = "dev.DEEJAYTOOLS_CLERK_SECRET_KEY" }
+        # The site's build-time values (ci.yml's site-build-env), the same
+        # Doppler values cloudflare_pages_sites.tf gives its Pages project.
         variables = {
-          API_URL_DEVELOPMENT = "prd.DEEJAYTOOLS_API_DEV"
-          API_URL_PRODUCTION  = "prd.DEEJAYTOOLS_API"
-          CONTRACT_API_URL    = "prd.DEEJAYTOOLS_API_DEV"
-          CONTRACT_USER_ID    = "prd.CONTRACT_USER_ID"
+          API_URL_DEVELOPMENT               = "prd.DEEJAYTOOLS_API_DEV"
+          API_URL_PRODUCTION                = "prd.DEEJAYTOOLS_API"
+          CLERK_PUBLISHABLE_KEY_DEVELOPMENT = "prd.DEEJAYTOOLS_CLERK_PUBLISHABLE_KEY_DEV"
+          CLERK_PUBLISHABLE_KEY_PRODUCTION  = "prd.DEEJAYTOOLS_CLERK_PUBLISHABLE_KEY"
+          CONTRACT_API_URL                  = "prd.DEEJAYTOOLS_API_DEV"
+          CONTRACT_USER_ID                  = "prd.CONTRACT_USER_ID"
+          SENTRY_DSN_DEEJAYTOOLS            = "prd.SENTRY_DSN_DEEJAYTOOLS"
         }
-        literals = try({ SITE_URL_DEVELOPMENT = local.pages_dev_urls["deejaytools-com"] }, {})
+        literals = merge(
+          try({ SITE_URL_DEVELOPMENT = local.pages_dev_urls["deejaytools-com"] }, {}),
+          try({ SITE_URL_PRODUCTION = local.pages_production_urls["deejaytools-com"] }, {}),
+          local.pages_account,
+        )
       }
       "ecosystem-standards" = {
         repo        = "ecosystem-standards"
