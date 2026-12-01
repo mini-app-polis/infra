@@ -173,3 +173,14 @@ output "db_backups" {
     reader_user = aws_iam_user.db_backup_reader.name
   }
 }
+
+output "pipeline_ruleset" {
+  description = "What the rulesets root's pipeline-main ruleset reads from this one: the repositories declared without protect-main, never held, and the Apps that bypass it."
+  value = {
+    excluded_repositories = [
+      for name, repo in local.github_repos : name
+      if !lookup(repo, "protect_main", true)
+    ]
+    bypass_app_ids = [local.promote_app_id]
+  }
+}

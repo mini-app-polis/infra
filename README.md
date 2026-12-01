@@ -550,7 +550,7 @@ apply changed nothing. A read-only default workflow token is a deliberate
 difference, kept where a repository's workflows ask for write themselves.
 
 **The pipeline's organisation ruleset.** `pipeline-main`
-(`github_org_rulesets.tf`, `modules/pipeline-ruleset`) holds the default
+(`rulesets/`, `modules/pipeline-ruleset`) holds the default
 branch of every repository on the canonical pipeline: a change arrives only
 by pull request (no review), and only once `required.yml` from
 mini-app-polis/.github, at the current major's tag, has passed on it. That
@@ -562,8 +562,16 @@ with none on the pipeline there is no ruleset, and a repository added
 there is held from the next apply. A repository declared without
 `protect-main` (wcs-wiki) is never held. The promote App is the one
 bypass, for a release's commit; GitHub runs ruleset workflows only on
-pull requests, so `dev`, which takes direct pushes, is not held. Reading
-`pipeline.yaml` is why the read App has Contents **Read**.
+pull requests, so `dev`, which takes direct pushes, is not held.
+
+It is a root of its own, `rulesets/`, with its own state
+(`rulesets.tfstate`), because GitHub serves an organisation ruleset, even
+to read, only to a token with the organisation's Administration **write**
+permission. In the main root every pull request's plan would need the
+write App; instead only the apply job's `rulesets` step plans and applies
+it, on every run from `main`, after the root (whose `pipeline_ruleset`
+output it reads). A pull request only validates it, and the nightly drift
+check does not cover it.
 
 **Renaming a repository.** Change its name in its block (a cog's
 `github_repo`, or its key in `github_repos.tf`) and add a `moved` block if
