@@ -137,6 +137,13 @@ jobs:
       - name: validate
         run: terraform validate
 
+      # The rulesets root is planned only by the apply job (rulesets/main.tf
+      # says why), so a pull request checks that it is valid and no more.
+      - name: validate rulesets
+        run: |
+          terraform -chdir=rulesets init -backend=false
+          terraform -chdir=rulesets validate
+
       # An hour-long installation token of the infra-read App, for the
       # GitHub provider: it can read every repository's and the
       # organisation's administration settings and change nothing.
@@ -315,6 +322,60 @@ jobs:
           terraform show -json > "$RUNNER_TEMP/state.json"
           python3 scripts/file_sns_confirmations.py "$RUNNER_TEMP/plan.json" "$RUNNER_TEMP/state.json"
 
+  # The organisation's rulesets, in their own root (rulesets/main.tf): only
+  # here, with the infra-write App, since GitHub shows an organisation
+  # ruleset only to a token that could also change it. After the root's
+  # apply, whose outputs it reads, or in its place when the root had
+  # nothing to apply; on every run from main, since what it holds is read
+  # from .github's pipeline.yaml, which changes without a change here.
+  rulesets:
+    needs: [plan, apply]
+    if: >-
+      always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+      && github.ref == 'refs/heads/main'
+      && needs.plan.result == 'success'
+      && (needs.apply.result == 'success' || needs.apply.result == 'skipped')
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: terraform-apply-rulesets
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "1.16.2"
+          terraform_wrapper: false
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: init
+        run: terraform -chdir=rulesets init
+
+      - name: GitHub token (write)
+        id: github-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.INFRA_WRITE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.INFRA_WRITE_APP_PRIVATE_KEY }}
+          owner: mini-app-polis
+
+      # The plan is the log. A ruleset is replaced only when its name
+      # changes, so this applies without the root's allow-destroy guard.
+      - name: apply
+        env:
+          GITHUB_TOKEN: ${{ steps.github-token.outputs.token }}
+        run: |
+          terraform -chdir=rulesets plan -no-color -out tfplan
+          terraform -chdir=rulesets apply -no-color tfplan
+
   # SEC-001/002/004: secret scanning (gating) and static analysis
   # (advisory — semgrep's auto config includes Terraform rules), from the
   # fleet's shared workflow. Its dependency audits are for Python and
@@ -333,11 +394,12 @@ jobs:
   # failed apply: that needs fixing first, and a red apply job already
   # says so.
   evaluate:
-    needs: [plan, apply]
+    needs: [plan, apply, rulesets]
     if: >-
       always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
       && needs.plan.result == 'success'
       && (needs.apply.result == 'success' || needs.apply.result == 'skipped')
+      && needs.rulesets.result == 'success'
     uses: mini-app-polis/.github/.github/workflows/evaluate.yml@v3
     secrets:
       api-key: ${{ secrets.CI_VALIDATOR_API_KEY }}

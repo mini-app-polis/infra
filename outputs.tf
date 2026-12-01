@@ -152,6 +152,11 @@ output "pages_subdomains" {
   value       = { for name, project in cloudflare_pages_project.site : name => project.subdomain }
 }
 
+output "cloudflare_account_id" {
+  description = "The Cloudflare account the Pages projects live in, for the sites' pipeline deploys. Not a secret."
+  value       = var.cloudflare_account_id
+}
+
 output "ci_roles" {
   description = "Repository variables for this repo's workflow: AWS_PLAN_ROLE_ARN and AWS_APPLY_ROLE_ARN."
   value = {
@@ -166,5 +171,16 @@ output "db_backups" {
     bucket      = aws_s3_bucket.db_backups.bucket
     writer_user = aws_iam_user.db_backup_writer.name
     reader_user = aws_iam_user.db_backup_reader.name
+  }
+}
+
+output "pipeline_ruleset" {
+  description = "What the rulesets root's pipeline-main ruleset reads from this one: the repositories declared without protect-main, never held, and the Apps that bypass it."
+  value = {
+    excluded_repositories = [
+      for name, repo in local.github_repos : name
+      if !lookup(repo, "protect_main", true)
+    ]
+    bypass_app_ids = [local.promote_app_id]
   }
 }
