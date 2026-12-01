@@ -24,6 +24,12 @@ one Terraform root with one state:
   under the `MiniAppPolis/Postgres` CloudWatch namespace, and each
   database's alarms (unreachable, connections, WAL archive), emailed
   through their own SNS topic
+- `pipeline_metrics.tf` — the canonical pipeline's metrics, which
+  api-kaianolevine-com publishes under `MiniAppPolis/Pipeline` with the
+  producer key: the `mini-app-polis-pipeline` dashboard (each stage's
+  duration and failure rate) and the alarm on a failing streak on main,
+  emailed through its own SNS topic. Per-repository delivery figures are on
+  Pipeline Health
 - `audit_trail.tf` — the account's CloudTrail trail: management events in
   every region, plus every read and write of the database dumps, kept a
   year in its own bucket (see [Audit trail](#audit-trail))

@@ -93,10 +93,11 @@ data "aws_iam_policy_document" "producer" {
   }
 
   # The same key publishes the API's request metrics (common-python-utils
-  # request_metrics), rather than minting a second long-lived credential
-  # for Railway. PutMetricData has no resource-level permissions, so the
-  # namespace condition is the whole boundary: it can write API metrics
-  # and cannot forge a cog's.
+  # request_metrics) and the pipeline metrics the API derives from GitHub's
+  # workflow runs (pipeline_metrics.tf), rather than minting a second
+  # long-lived credential for Railway. PutMetricData has no resource-level
+  # permissions, so the namespace condition is the whole boundary: it can
+  # write API and pipeline metrics and cannot forge a cog's.
   statement {
     actions   = ["cloudwatch:PutMetricData"]
     resources = ["*"]
@@ -104,7 +105,7 @@ data "aws_iam_policy_document" "producer" {
     condition {
       test     = "StringEquals"
       variable = "cloudwatch:namespace"
-      values   = ["MiniAppPolis/Api"]
+      values   = ["MiniAppPolis/Api", "MiniAppPolis/Pipeline"]
     }
   }
 }
