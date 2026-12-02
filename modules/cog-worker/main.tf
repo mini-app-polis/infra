@@ -328,11 +328,14 @@ data "aws_iam_policy_document" "deploy_assume" {
       values   = ["sts.amazonaws.com"]
     }
 
-    # Without this, any repository on GitHub could assume the role. Pinned
-    # to main, where the cog's release job and its deploy run: a pull
-    # request, another branch or another workflow in the cog's repository
-    # cannot push code to the production function. A by-hand redeploy is
-    # dispatched from main too.
+    # Without this, any repository on GitHub could assume the role. Two
+    # subjects, both of main: the canonical pipeline's deploy stage runs in
+    # the repository's `production` environment, whose only deployment
+    # branch is main, and its verify stage, which reads the function, runs
+    # on main outside any environment (as a cog's own release and deploy
+    # jobs did before it moved onto the pipeline). A pull request or another
+    # branch in the cog's repository cannot push code to the production
+    # function.
     #
     # Only the immutable subject is trusted:
     # repo:<owner>@<owner id>/<repo>@<repo id>, which a rename or a
@@ -341,7 +344,10 @@ data "aws_iam_policy_document" "deploy_assume" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${local.github_owner}@${var.github_owner_id}/${local.github_repository}@${local.github_repository_id}:ref:refs/heads/main"]
+      values = [
+        "${local.github_subject}:environment:production",
+        "${local.github_subject}:ref:refs/heads/main",
+      ]
     }
   }
 }
@@ -472,6 +478,7 @@ locals {
   # The repository's numeric id: from the repository this block holds, or
   # given by the block that holds it.
   github_repository_id = var.create_repository ? module.repository[0].repo_id : var.github_repository_id
+  github_subject       = "repo:${local.github_owner}@${var.github_owner_id}/${local.github_repository}@${local.github_repository_id}"
 }
 
 # The cog's GitHub repository, in the fleet's shape: adding the module
