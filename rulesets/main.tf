@@ -39,13 +39,3 @@ module "pipeline_ruleset" {
   excluded_repositories  = data.terraform_remote_state.infra.outputs.pipeline_ruleset.excluded_repositories
   bypass_app_ids         = data.terraform_remote_state.infra.outputs.pipeline_ruleset.bypass_app_ids
 }
-
-# The ruleset was made by the main root, whose state for it was removed by
-# hand (terraform state rm); this takes it over as it stands. Once applied
-# it is a no-op, and it goes in the next change here: an import block whose
-# target the configuration no longer declares (an empty on_pipeline) is an
-# error.
-import {
-  to = module.pipeline_ruleset.github_organization_ruleset.this[0]
-  id = "28501953"
-}
