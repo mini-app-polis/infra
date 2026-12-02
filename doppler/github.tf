@@ -145,7 +145,12 @@ locals {
       "deejaytools-com" = {
         repo        = "deejaytools-com"
         environment = null
-        secrets     = { CONTRACT_CLERK_SECRET_KEY = "dev.DEEJAYTOOLS_CLERK_SECRET_KEY" }
+        # CLOUDFLARE_PAGES_API_TOKEN: the pipeline's deploy uploads the site
+        # with it (Account → Cloudflare Pages → Edit, and nothing else).
+        secrets = {
+          CLOUDFLARE_PAGES_API_TOKEN = "prd.CLOUDFLARE_PAGES_API_TOKEN"
+          CONTRACT_CLERK_SECRET_KEY  = "dev.DEEJAYTOOLS_CLERK_SECRET_KEY"
+        }
         # The site's build-time values (ci.yml's site-build-env), the same
         # Doppler values cloudflare_pages_sites.tf gives its Pages project.
         variables = {
