@@ -7,6 +7,8 @@ type: infrastructure
 layout_exceptions:
   - path: doppler
     reason: "A second Terraform root, applied on its own: Doppler's layout, a project per consumer and its syncs (README). Only this repo runs Terraform, so no other repo carries one."
+  - path: rulesets
+    reason: "A third Terraform root, the organisation's rulesets, planned and applied only by the apply job with the write App, since GitHub shows an organisation ruleset only to a token that could change it (README). Only this repo runs Terraform, so no other repo carries one."
 
 # The pipeline cogs' runtime rules are checked here, once: PIPE-017's
 # infrastructure half, PIPE-018, CD-010's dead-letter-queue alarm and
