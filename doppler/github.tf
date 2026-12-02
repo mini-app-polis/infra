@@ -209,19 +209,66 @@ locals {
         variables   = {}
         literals    = {}
       }
+      "website-astro-software" = {
+        repo        = "website-astro-software"
+        environment = null
+        # CLOUDFLARE_PAGES_API_TOKEN: the pipeline's deploy uploads the site
+        # with it.
+        secrets = { CLOUDFLARE_PAGES_API_TOKEN = "prd.CLOUDFLARE_PAGES_API_TOKEN" }
+        # The site's build-time values (ci.yml's site-build-env), the same
+        # Doppler values cloudflare_pages_sites.tf gives its Pages project.
+        variables = {
+          PUBLIC_API_URL_DEVELOPMENT = "prd.KAIANO_API_BASE_URL_DEV"
+          PUBLIC_API_URL_PRODUCTION  = "prd.PUBLIC_API_URL"
+          PUBLIC_TURNSTILE_SITE_KEY  = "prd.PUBLIC_TURNSTILE_SITE_KEY"
+        }
+        literals = merge(
+          try({ SITE_URL_DEVELOPMENT = local.pages_dev_urls["website-astro-software"] }, {}),
+          try({ SITE_URL_PRODUCTION = local.pages_production_urls["website-astro-software"] }, {}),
+          local.pages_account,
+        )
+      }
       "website-astro-wcs" = {
         repo        = "website-astro-wcs"
         environment = null
-        secrets     = {}
-        variables   = { PUBLIC_CLERK_PUBLISHABLE_KEY = "prd.PUBLIC_CLERK_PUBLISHABLE_KEY" }
-        literals    = {}
+        # CLOUDFLARE_PAGES_API_TOKEN: the pipeline's deploy uploads the site
+        # with it.
+        secrets = { CLOUDFLARE_PAGES_API_TOKEN = "prd.CLOUDFLARE_PAGES_API_TOKEN" }
+        # The site's build-time values (ci.yml's site-build-env), the same
+        # Doppler values cloudflare_pages_sites.tf gives its Pages project.
+        variables = {
+          PUBLIC_API_URL_DEVELOPMENT               = "prd.KAIANO_API_BASE_URL_DEV"
+          PUBLIC_API_URL_PRODUCTION                = "prd.PUBLIC_API_URL"
+          PUBLIC_CLERK_PUBLISHABLE_KEY             = "prd.PUBLIC_CLERK_PUBLISHABLE_KEY"
+          PUBLIC_CLERK_PUBLISHABLE_KEY_DEVELOPMENT = "prd.PUBLIC_CLERK_PUBLISHABLE_KEY_DEV"
+          PUBLIC_CLERK_PUBLISHABLE_KEY_PRODUCTION  = "prd.PUBLIC_CLERK_PUBLISHABLE_KEY"
+          PUBLIC_TURNSTILE_SITE_KEY                = "prd.PUBLIC_TURNSTILE_SITE_KEY"
+        }
+        literals = merge(
+          try({ SITE_URL_DEVELOPMENT = local.pages_dev_urls["website-astro-wcs"] }, {}),
+          try({ SITE_URL_PRODUCTION = local.pages_production_urls["website-astro-wcs"] }, {}),
+          local.pages_account,
+        )
       }
       "website-astro-wcsmn" = {
         repo        = "website-astro-wcsmn"
         environment = null
-        secrets     = {}
-        variables   = { GOOGLE_CALENDAR_PUBLIC_API_KEY = "prd.GOOGLE_CALENDAR_PUBLIC_API_KEY" }
-        literals    = {}
+        # CLOUDFLARE_PAGES_API_TOKEN: the pipeline's deploy uploads the site
+        # with it.
+        secrets = { CLOUDFLARE_PAGES_API_TOKEN = "prd.CLOUDFLARE_PAGES_API_TOKEN" }
+        # The site's build-time values (ci.yml's site-build-env), the same
+        # Doppler values cloudflare_pages_sites.tf gives its Pages project.
+        variables = {
+          GOOGLE_CALENDAR_PUBLIC_API_KEY = "prd.GOOGLE_CALENDAR_PUBLIC_API_KEY"
+          PUBLIC_API_URL_DEVELOPMENT     = "prd.KAIANO_API_BASE_URL_DEV"
+          PUBLIC_API_URL_PRODUCTION      = "prd.PUBLIC_API_URL"
+          PUBLIC_TURNSTILE_SITE_KEY      = "prd.PUBLIC_TURNSTILE_SITE_KEY"
+        }
+        literals = merge(
+          try({ SITE_URL_DEVELOPMENT = local.pages_dev_urls["website-astro-wcsmn"] }, {}),
+          try({ SITE_URL_PRODUCTION = local.pages_production_urls["website-astro-wcsmn"] }, {}),
+          local.pages_account,
+        )
       }
     },
   )

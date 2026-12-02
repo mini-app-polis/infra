@@ -83,6 +83,9 @@ locals {
       build_command       = "npm run build"
       compatibility_date  = "2024-09-23"
       compatibility_flags = ["nodejs_compat"]
+      # Deployed by the canonical pipeline, which builds with its own copy
+      # of these values (doppler/github.tf).
+      git_deployments = false
       production_env = {
         PUBLIC_API_URL               = local.doppler["PUBLIC_API_URL"]
         PUBLIC_CLERK_PUBLISHABLE_KEY = local.doppler["PUBLIC_CLERK_PUBLISHABLE_KEY"]
@@ -100,6 +103,9 @@ locals {
       build_command       = "npm run build"
       compatibility_date  = "2026-06-17"
       compatibility_flags = []
+      # Deployed by the canonical pipeline, which builds with its own copy
+      # of these values (doppler/github.tf).
+      git_deployments = false
       production_env = {
         GOOGLE_CALENDAR_PUBLIC_API_KEY = local.doppler["GOOGLE_CALENDAR_PUBLIC_API_KEY"]
         PUBLIC_API_URL                 = local.doppler["PUBLIC_API_URL"]
@@ -117,6 +123,9 @@ locals {
       build_command       = "npm run build"
       compatibility_date  = "2024-01-01"
       compatibility_flags = []
+      # Deployed by the canonical pipeline, which builds with its own copy
+      # of these values (doppler/github.tf).
+      git_deployments = false
       production_env = {
         PUBLIC_API_URL            = local.doppler["PUBLIC_API_URL"]
         PUBLIC_TURNSTILE_SITE_KEY = local.doppler["PUBLIC_TURNSTILE_SITE_KEY"]
