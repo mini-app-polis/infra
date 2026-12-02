@@ -63,6 +63,9 @@ locals {
       build_command       = "pnpm install && pnpm build"
       compatibility_date  = "2026-03-30"
       compatibility_flags = []
+      # Deployed by the canonical pipeline, which builds with its own copy
+      # of these values (doppler/github.tf).
+      git_deployments = false
       production_env = {
         DEEJAYTOOLS_API                   = local.doppler["DEEJAYTOOLS_API"]
         DEEJAYTOOLS_CLERK_PUBLISHABLE_KEY = local.doppler["DEEJAYTOOLS_CLERK_PUBLISHABLE_KEY"]
