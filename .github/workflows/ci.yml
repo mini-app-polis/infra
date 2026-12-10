@@ -1,0 +1,130 @@
+name: CI
+
+# The canonical pipeline, from mini-app-polis/.github at its current major
+# (that repository's README, "The canonical pipeline" and "Terraform"),
+# with this repository's inputs: terraform-infra. Every stage is a job of
+# this one run, so the run's graph shows every stage of a commit with its
+# result.
+#
+#   every event     lint (fmt, validate of the root and rulesets/, then the
+#                   consistency checks below), the task contract suite,
+#                   security, and plan: read-only, with infra-plan and the
+#                   infra-read App, -lock=false; the plan is the job
+#                   summary. A plan that destroys or replaces anything fails
+#                   unless the pull request is labelled allow-destroy.
+#   push to main    deploy: in the `production` environment, plan again
+#                   under the lock with infra-apply and the infra-write App,
+#                   the same destroy guard, apply; then rulesets/, on every
+#                   run, since it reads .github's pipeline.yaml, which
+#                   changes with no change here. Then the evaluation.
+#   push to dev     nothing to apply: there is one state, and main is what
+#                   is applied.
+#
+# Nothing applies from dev, and main accepts changes only by pull request,
+# so main is what is applied. See ci.tf for the roles. To apply main again
+# with no new commit (a Doppler value Terraform reads has changed), re-run
+# main's last run: a re-run is still a push, so it applies.
+#
+# Plans carry no secrets: the Doppler token reads only the Pages sites'
+# public build values (cloudflare_pages_sites.tf), and the one sensitive
+# value read (the alert address) prints as (sensitive). No plan file leaves
+# its job: artifacts on a public repository are downloadable, and a saved
+# plan holds sensitive values in the clear.
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    # labeled/unlabeled: adding or removing allow-destroy re-runs the plan.
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  # The pipeline's stages ask for these, and GitHub checks a reusable
+  # workflow's permissions before any job's `if`; each stage is granted
+  # only its own.
+  pipeline:
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+      id-token: write
+      packages: write
+      statuses: write
+    uses: mini-app-polis/.github/.github/workflows/pipeline.yml@v3
+    with:
+      profile: terraform-infra
+      # Applied after the root on every run from main (rulesets/main.tf
+      # says why it is a root of its own); validated, never planned, on a
+      # pull request.
+      terraform-roots: rulesets
+      # layers.tf zips the fpcalc layer from build/, which is not committed.
+      terraform-prepare-commands: python3 scripts/fetch_fpcalc.py
+      aws-plan-role-arn: ${{ vars.AWS_PLAN_ROLE_ARN }}
+      aws-apply-role-arn: ${{ vars.AWS_APPLY_ROLE_ARN }}
+      aws-region: ${{ vars.AWS_REGION }}
+      # Constants this configuration copies from the repositories that own
+      # them, checked against their main: main is what they release, and
+      # this applies on merge to main. A coordinated change lands in the
+      # owner's main first; until it has, these fail and the copy here
+      # waits.
+      lint-commands: |
+        fetch() {
+          repo="$1"; shift
+          git clone --quiet --depth 1 --branch main --filter=blob:none --sparse \
+            "https://github.com/${GITHUB_REPOSITORY_OWNER}/${repo}" "upstream/${repo}"
+          # Anchored at the root: each path is that one file.
+          git -C "upstream/${repo}" sparse-checkout set --no-cone "${@/#//}"
+        }
+        fetch api-kaianolevine-com \
+          src/kaianolevine_api/services/dispatch_claims.py \
+          src/kaianolevine_api/main.py
+        fetch watcher-cog src/watcher_cog/config.py
+        fetch api-deejaytools src/api_deejaytools/main.py
+        fetch rotator-cog secrets/inventory.yaml
+        python3 scripts/check_claim_window.py upstream/api-kaianolevine-com/src/kaianolevine_api/services/dispatch_claims.py
+        python3 scripts/check_watcher_names.py upstream/watcher-cog/src/watcher_cog/config.py
+        python3 scripts/check_api_routes.py upstream/api-kaianolevine-com/src/kaianolevine_api/main.py upstream/api-deejaytools/src/api_deejaytools/main.py
+        python3 scripts/check_rotator_iam_users.py upstream/rotator-cog/secrets/inventory.yaml
+      # A new email subscription delivers nothing until its emailed link is
+      # clicked, so each one becomes a person task on the board, filed as
+      # the infra-apply machine (INFRA_APPLY_API_KEY, in
+      # TERRAFORM_APPLY_ENV). The script warns and exits 0 when it cannot
+      # file, and the pipeline never fails the apply on it.
+      terraform-apply-followup-commands: >-
+        INFRA_APPLY_API_URL=https://api.kaianolevine.com
+        python3 scripts/file_sns_confirmations.py "$TF_PLAN_JSON" "$TF_STATE_JSON"
+      # The one outbound call this repository makes to a fleet API —
+      # scripts/file_sns_confirmations.py's POST /v1/tasks — checked
+      # against the development API (TEST-016, ADR-0012). Read-only: its
+      # one post is refused by authentication before the handler, so it
+      # takes no key.
+      contract-suite: repository
+      contract-commands: python3 -m unittest discover -s tests/contract -v
+      contract-key-env: ""
+    # TERRAFORM_PLAN_ENV and TERRAFORM_PLAN_APP_* (repository secrets) for
+    # the plan; TERRAFORM_APPLY_ENV and TERRAFORM_APPLY_APP_* (`production`
+    # environment secrets, which only the apply job can read) for the apply;
+    # the evaluation key and the errors channel's webhook.
+    secrets: inherit
+
+  # After a merge, main is dev plus a merge commit. Move dev up to it so the
+  # next pull request starts from what main holds. A plain push: if dev has
+  # gained commits main does not have, it is not a fast-forward, the push
+  # is refused, and this job fails rather than discarding them. Whatever
+  # the pipeline's result, as before it: dev follows main regardless.
+  sync-dev:
+    needs: pipeline
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: fast-forward dev to main
+        run: git push origin HEAD:refs/heads/dev

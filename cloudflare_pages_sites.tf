@@ -141,8 +141,11 @@ locals {
       build_command       = "npm run build"
       compatibility_date  = "2026-01-01"
       compatibility_flags = []
-      # Pages project variables reach the site's Functions as well as its
-      # build, so functions/api/calendar.ts reads the feed address from here.
+      # Deployed by the canonical pipeline, which builds with its own copy
+      # of the feed address (doppler/github.tf). The site's Functions still
+      # read these at run time, so functions/api/calendar.ts reads the feed
+      # address from here.
+      git_deployments = false
       production_env = {
         PUBLIC_CALENDAR_ICS_URL = local.doppler["PUBLIC_CALENDAR_ICS_URL"]
         PUBLIC_SITE_URL         = "https://kwalla.dance"

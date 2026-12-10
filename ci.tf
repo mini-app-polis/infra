@@ -1,7 +1,8 @@
 # The two roles this repository's GitHub Actions assume — the only way
 # changes reach AWS day to day.
 #
-#   pull request dev → main   plan, with infra-plan (read-only)
+#   pull request              plan, with infra-plan (read-only)
+#   push to dev               the same: every commit is planned
 #   push to main              plan, then apply with infra-apply, in the
 #                             `production` environment
 #
@@ -46,12 +47,13 @@ data "aws_iam_policy_document" "infra_plan_assume" {
       values   = ["sts.amazonaws.com"]
     }
 
-    # A pull request in this repository, or a push to main.
+    # A pull request in this repository, or a push to dev or main.
     condition {
       test     = "StringEquals"
       variable = local.oidc_sub
       values = [
         "${local.github_sub}:pull_request",
+        "${local.github_sub}:ref:refs/heads/dev",
         "${local.github_sub}:ref:refs/heads/main",
       ]
     }
@@ -60,7 +62,7 @@ data "aws_iam_policy_document" "infra_plan_assume" {
 
 resource "aws_iam_role" "infra_plan" {
   name               = "infra-plan"
-  description        = "mini-app-polis/infra CI: plans on pull requests and pushes to main. Read-only."
+  description        = "mini-app-polis/infra CI: plans on pull requests and pushes to dev and main. Read-only."
   assume_role_policy = data.aws_iam_policy_document.infra_plan_assume.json
 }
 

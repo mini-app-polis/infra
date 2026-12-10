@@ -111,8 +111,9 @@ deploy variables (when `doppler/` is next applied, above), and the apply job fil
 alert subscription email (`scripts/file_sns_confirmations.py`): that click is
 the one step left to a person. That script's call to `POST /v1/tasks` is
 checked against the development API by a read-only contract suite
-(`tests/contract`, run by `contract.yml` on every push to dev and every dev
-API deploy).
+(`tests/contract`, run by the pipeline's `contract` stage on every commit).
+`.github/workflows/contract.yml` runs the suite again when
+api-kaianolevine-com's development API is deployed (`dev-api-deployed`).
 
 A second function for an existing cog is another block with the same
 `github_repo`, `create_repository = false` and the holding block's
@@ -262,7 +263,11 @@ secrets and variables are its project's `ci` environment, synced to the
 repository: masked values as Actions secrets, unmasked ones as Actions
 variables. A GitHub environment's are `ci-<name>` (infra's `production`).
 What the whole organisation reads is the `github-org` project, synced to
-organisation secrets and variables. Its Dependabot secrets, which runs started
+organisation secrets and variables. A secret may also be composite, one
+`NAME=value` line per vault value (`local.github_composites`): its value is
+the lines' references joined, which Doppler resolves in place. infra's
+`TERRAFORM_PLAN_ENV` (repository) and `TERRAFORM_APPLY_ENV` (`production`)
+are, for the canonical pipeline's terraform-infra profile. Its Dependabot secrets, which runs started
 by Dependabot read instead, come from `agent-github`'s `dependabot` config,
 whose sync was made in the dashboard; its values are references too. Values this root produces (role ARNs,
 function names) are not secrets and are written by Terraform; everything
@@ -371,8 +376,8 @@ with `python3 -m unittest discover tests`.
 
 ## Copied constants
 
-Some values here are copies of ones another repository owns. The `plan` job
-checks each out from the owner's `main` — what it releases, as `main` is
+Some values here are copies of ones another repository owns. The pipeline's
+`lint` stage (`lint-commands` in `ci.yml`) checks each out from the owner's `main` — what it releases, as `main` is
 what this repository applies — and fails when the copy has drifted:
 
 | Copy | Owner | Check |
@@ -396,14 +401,17 @@ python3 scripts/check_rotator_iam_users.py ~/git/rotator-cog/secrets/inventory.y
 ## Making a change
 
 1. Commit to `dev` and open a pull request to `main`. CI plans it with the
-   read-only `infra-plan` role; the plan is the job summary.
+   read-only `infra-plan` role; the plan is the `plan` stage's job summary.
 2. Merge. CI plans again on `main` and applies with `infra-apply`, in the
-   `production` environment. The merge is the approval: read the PR's plan
-   before merging.
+   `production` environment, then applies `rulesets/`. The merge is the
+   approval: read the PR's plan before merging.
 
 Nothing applies from `dev`, and `main` accepts changes only by pull request,
 so `main` is always what is applied. Roles: `ci.tf`. Workflow:
-`.github/workflows/terraform.yml`.
+`.github/workflows/ci.yml`, a caller of the canonical pipeline
+(mini-app-polis/.github, profile `terraform-infra`). To apply `main` again
+with no new commit (a Doppler value Terraform reads has changed), re-run
+`main`'s last CI run.
 
 A plan that destroys or replaces anything fails the pull request's `plan`
 check, and the apply job refuses it too — those are the changes that cause
@@ -454,8 +462,13 @@ and kept in Doppler:
 
 | Secret | Where | Permissions |
 | --- | --- | --- |
-| `CLOUDFLARE_API_TOKEN_READ` | repository secret, plan job | every permission below at **Read** |
-| `CLOUDFLARE_API_TOKEN` | `production` environment secret, apply job | every permission below at **Write** (Account Settings stays Read) |
+| `CLOUDFLARE_API_TOKEN_READ` | repository secret, plan job; also the `CLOUDFLARE_API_TOKEN` line of the repository secret `TERRAFORM_PLAN_ENV` | every permission below at **Read** |
+| `CLOUDFLARE_API_TOKEN` | `production` environment secret, apply job; also the `CLOUDFLARE_API_TOKEN` line of the `production` secret `TERRAFORM_APPLY_ENV` | every permission below at **Write** (Account Settings stays Read) |
+
+`TERRAFORM_PLAN_ENV` and `TERRAFORM_APPLY_ENV` are the canonical
+pipeline's: one `NAME=value` a line, composed in `doppler/github.tf` from
+the same vault values, with `DOPPLER_TOKEN` (`DOPPLER_TOKEN_PAGES`) in both
+and `INFRA_APPLY_API_KEY` in the apply's.
 
 Account permissions: Account Settings, Account Rulesets, Account Filter
 Lists, Bulk URL Redirects, Cloudflare Pages, Workers Scripts, Hyperdrive,
@@ -523,8 +536,8 @@ App, synced to its Railway service by `doppler/railway.tf`:
 
 | App | Secrets | Where | Permissions |
 | --- | --- | --- | --- |
-| `mini-app-polis-infra-read` | `INFRA_READ_APP_CLIENT_ID`, `INFRA_READ_APP_PRIVATE_KEY` | repository secrets, plan jobs (pull request and nightly) | Repository: Administration **Read**, Contents **Read**, Metadata **Read**. Organization: Administration **Read** |
-| `mini-app-polis-infra-write` | `INFRA_WRITE_APP_CLIENT_ID`, `INFRA_WRITE_APP_PRIVATE_KEY` | `production` environment secrets, apply job | Repository: Administration **Write**, Contents **Write**, Metadata **Read**. Organization: Administration **Write** |
+| `mini-app-polis-infra-read` | `INFRA_READ_APP_CLIENT_ID`, `INFRA_READ_APP_PRIVATE_KEY`; the same values as `TERRAFORM_PLAN_APP_CLIENT_ID`, `TERRAFORM_PLAN_APP_PRIVATE_KEY` | repository secrets, plan jobs (pull request and nightly) | Repository: Administration **Read**, Contents **Read**, Metadata **Read**. Organization: Administration **Read** |
+| `mini-app-polis-infra-write` | `INFRA_WRITE_APP_CLIENT_ID`, `INFRA_WRITE_APP_PRIVATE_KEY`; the same values as `TERRAFORM_APPLY_APP_CLIENT_ID`, `TERRAFORM_APPLY_APP_PRIVATE_KEY` | `production` environment secrets, apply job | Repository: Administration **Write**, Contents **Write**, Metadata **Read**. Organization: Administration **Write** |
 | `mini-app-polis-signals` | `SIGNALS_APP_CLIENT_ID`, `SIGNALS_APP_PRIVATE_KEY` | api-kaianolevine-com's Railway service, production | Repository: Issues **Read and write**, Metadata **Read** |
 
 Apps rather than fine-grained personal access tokens: an App acts

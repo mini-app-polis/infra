@@ -12,11 +12,14 @@ reference resolves to in state, and nothing secret goes in state.
 Reads {project: {config: {NAME: "${vault.config.SOURCE}"}}} on stdin (or
 {NAME: {"ref": ..., "visibility": "masked" | "unmasked" | null}}) and,
 for each config, sets every NAME whose reference differs from what the
-config holds. Doppler refuses a reference to a secret that is itself a
-reference, so where the source is one, NAME references its target instead.
-Without --apply it only prints what it would do. With --prune, names the
-config holds but the input does not are deleted, if they are references: a
-value a config holds of its own is never pruned. A branch config
+config holds. A value may also be composite: text holding several
+references, such as "A=${vault.prd.X}\nB=${vault.prd.Y}", which Doppler
+resolves in place; every reference in it must be a full
+${project.config.NAME}. Doppler refuses a reference to a secret that is
+itself a reference, so where the source is one, NAME references its target
+instead. Without --apply it only prints what it would do. With --prune,
+names the config holds but the input does not are deleted, if their values
+hold references: a value a config holds of its own is never pruned. A branch config
 (``<root>_<name>``, such as db-ops' prd_backup) is read with what it shares
 with its root, so a name the input lists for the root is never pruned from
 the branch.
@@ -56,6 +59,8 @@ REFERENCE = re.compile(r"^\$\{([^.}]+)\.([^.}]+)\.([^.}]+)\}$")
 # Doppler also accepts the short forms ${NAME} (same config) and
 # ${config.NAME} (same project), which the vault itself uses.
 ANY_REFERENCE = re.compile(r"^\$\{([^}]+)\}$")
+# A reference anywhere in a value, as Doppler resolves it.
+EMBEDDED = re.compile(r"\$\{[^}]*\}")
 # Doppler adds these to every config; they are not ours to set or prune.
 BUILTIN = {"DOPPLER_PROJECT", "DOPPLER_CONFIG", "DOPPLER_ENVIRONMENT"}
 
@@ -177,6 +182,22 @@ Missing = tuple[str, str, str]
 """A vault name a reference needs and the vault does not hold: (project, config, name)."""
 
 
+def references_of(value: str) -> list[tuple[str, str, str]]:
+    """The references a wanted value is made of, as (project, config, NAME).
+
+    A value is one reference or text holding several. Every ``${...}`` in it
+    must be a full ``${project.config.NAME}``, and there must be at least
+    one: a value with none, or with a short or malformed one, is refused.
+    """
+    found = EMBEDDED.findall(value)
+    if not found or "${" in EMBEDDED.sub("", value):
+        return []
+    matches = [REFERENCE.match(reference) for reference in found]
+    if not all(matches):
+        return []
+    return [match.groups() for match in matches]
+
+
 def plan(
     doppler: Doppler,
     project: str,
@@ -189,11 +210,12 @@ def plan(
     """What to write to one config: values, visibilities, the references
     skipped for want of a source, and the vault names to create.
 
-    Each wanted value is a reference, or {"ref": reference, "visibility":
-    "masked" | "unmasked" | None}; an unmasked one syncs to GitHub as an
-    Actions variable. Without ``create_missing`` a reference whose source
-    name the vault does not hold is skipped; with it, the reference is
-    planned as written and its source name is returned to be created empty
+    Each wanted value is a reference (or a composite of several), or
+    {"ref": reference, "visibility": "masked" | "unmasked" | None}; an
+    unmasked one syncs to GitHub as an Actions variable. Without
+    ``create_missing`` a value with a reference whose source name the vault
+    does not hold is skipped, whole; with it, the value is planned as
+    written and each missing source name is returned to be created empty
     first. ``inherited`` names what the input lists for the config's root,
     which a branch config shares: never pruned.
     """
@@ -205,31 +227,31 @@ def plan(
         reference = spec["ref"] if isinstance(spec, dict) else spec
         if isinstance(spec, dict) and spec.get("visibility"):
             visibility[name] = spec["visibility"]
-        match = REFERENCE.match(reference)
-        if not match:
-            raise SystemExit(f"{project}/{config} {name}: {reference!r} is not a ${{project.config.NAME}} reference")
-        source_project, source_config, source_name = match.groups()
-        if source_name not in doppler.names(source_project, source_config):
-            if not create_missing:
-                skipped.append(f"{name} -> {reference}")
-                continue
-            # Created empty, it is a value, not a reference: no hop.
-            missing.append((source_project, source_config, source_name))
-            present[name] = reference
+        sources = references_of(reference)
+        if not sources:
+            raise SystemExit(
+                f"{project}/{config} {name}: {reference!r} is not made of ${{project.config.NAME}} references"
+            )
+        absent = [source for source in sources if source[2] not in doppler.names(source[0], source[1])]
+        if absent and not create_missing:
+            skipped.extend(f"{name} -> ${{{'.'.join(source)}}}" for source in dict.fromkeys(absent))
             continue
+        # Created empty, a missing source is a value, not a reference: no hop.
+        missing.extend(absent)
         # One hop: the vault's dev config holds some values as references
         # to its prd config.
-        present[name] = doppler.references_in(source_project, source_config).get(source_name, reference)
+        present[name] = EMBEDDED.sub(lambda found, absent=absent: hop(doppler, found.group(0), absent), reference)
 
     held = doppler.held(project, config)
     changes: dict[str, str | None] = {name: ref for name, ref in present.items() if held.get(name, ("", None))[0] != ref}
     if prune:
-        # Only references: a value a config holds of its own is not ours.
+        # Only values made of references: a value a config holds of its own
+        # is not ours.
         changes.update(
             {
                 name: None
                 for name in held
-                if name not in present and name not in inherited and ANY_REFERENCE.match(held[name][0])
+                if name not in present and name not in inherited and EMBEDDED.search(held[name][0])
             }
         )
     visibilities = {
@@ -238,6 +260,14 @@ def plan(
         if name in present and held.get(name, ("", None))[1] != wanted_visibility
     }
     return changes, visibilities, skipped, missing
+
+
+def hop(doppler: Doppler, reference: str, absent: list[tuple[str, str, str]]) -> str:
+    """``reference``, or what its source references when that is itself a reference."""
+    source_project, source_config, source_name = REFERENCE.match(reference).groups()
+    if (source_project, source_config, source_name) in absent:
+        return reference
+    return doppler.references_in(source_project, source_config).get(source_name, reference)
 
 
 def root_names(configs: dict[str, dict], config: str) -> frozenset[str]:
