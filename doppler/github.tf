@@ -197,6 +197,10 @@ locals {
         secrets = {
           ECOSYSTEM_STANDARDS_API_KEY     = "prd.ECOSYSTEM_STANDARDS_API_KEY"
           ECOSYSTEM_STANDARDS_API_KEY_DEV = "dev.ECOSYSTEM_STANDARDS_API_KEY"
+          # The pipeline's contract stage passes this to the repository's own
+          # suite as ECOSYSTEM_STANDARDS_API_KEY_DEV (contract-key-env);
+          # contract.yml's dispatch run reads that name directly.
+          CONTRACT_SUITE_API_KEY = "dev.ECOSYSTEM_STANDARDS_API_KEY"
         }
         variables = { KAIANO_API_BASE_URL = "prd.KAIANO_API_BASE_URL" }
         literals  = {}
