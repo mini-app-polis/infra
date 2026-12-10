@@ -22,8 +22,8 @@ It never points at production: under kaianolevine.com only the hosts in
 ALLOWED_DEV_HOSTS are called, the same guard as the other repos' suites.
 
 Configuration:
-    CONTRACT_API_URL   the development API's base URL; contract.yml
-                       defaults it to https://dev-api.kaianolevine.com
+    CONTRACT_API_URL   the development API's base URL; the pipeline's
+                       contract stage sets it
 
 Run by hand with:
     CONTRACT_API_URL=https://dev-api.kaianolevine.com \\

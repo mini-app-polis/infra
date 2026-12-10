@@ -15,17 +15,16 @@ name: Contract
 #   - repository variable CONTRACT_API_URL (optional). Defaults to
 #     https://dev-api.kaianolevine.com.
 #
-# When it runs — whenever either side of the contract changes:
-#   - a push to dev here: the script may have changed;
+# When it runs — whenever the other side of the contract changes:
 #   - `dev-api-deployed`: api-kaianolevine-com's deployed workflow sends this
 #     once Railway reports a successful dev deploy;
 #   - by hand.
+# A change on this side runs the same suite as the canonical pipeline's
+# contract stage (ci.yml).
 # A repository_dispatch always runs this file from main, so that run checks
 # out dev explicitly: it is dev's script that should meet dev's API.
 
 on:
-  push:
-    branches: [dev]
   repository_dispatch:
     types: [dev-api-deployed]
   workflow_dispatch:
@@ -51,7 +50,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
+          python-version: "3.14"
 
       - name: Run the task contract suite
         run: python3 -m unittest discover -s tests/contract -v

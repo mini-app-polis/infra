@@ -11,7 +11,7 @@ terraform {
 
 # The token comes from GITHUB_TOKEN in the environment: an installation
 # token of the infra-write App, in the apply job only (see
-# .github/workflows/terraform.yml).
+# .github/workflows/ci.yml).
 provider "github" {
   owner = "mini-app-polis"
 }

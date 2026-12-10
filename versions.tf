@@ -42,7 +42,7 @@ provider "aws" {
 
 # The token comes from CLOUDFLARE_API_TOKEN in the environment, never from
 # configuration: a read-only token in the plan job, an edit token in the
-# apply job (see .github/workflows/terraform.yml and cloudflare.tf).
+# apply job (see .github/workflows/ci.yml and cloudflare.tf).
 provider "cloudflare" {}
 
 # Read-only. The token comes from DOPPLER_TOKEN in the environment: a
@@ -53,7 +53,7 @@ provider "doppler" {}
 # The token comes from GITHUB_TOKEN in the environment, never from
 # configuration: an installation token of the infra-read GitHub App in the
 # plan job, of the infra-write App in the apply job (see
-# .github/workflows/terraform.yml and the README's GitHub section).
+# .github/workflows/ci.yml and the README's GitHub section).
 provider "github" {
   owner = "mini-app-polis"
 }
