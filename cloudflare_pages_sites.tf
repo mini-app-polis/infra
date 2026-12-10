@@ -20,11 +20,11 @@
 # development Clerk instance, and their preview builds carry its pk_test_ key
 # (the *_DEV values).
 #
-# Each site may set `git_deployments = false`, for a repository whose deploys
-# have moved onto the canonical pipeline: Cloudflare then builds nothing on a
-# push, and the pipeline uploads the site it built (README, "Turning a Pages
-# project's Git builds off"). Left out, it is true, and Cloudflare builds and
-# deploys every push as before.
+# Every site here is deployed by the canonical pipeline: Cloudflare builds
+# nothing on a push (production_deployments_enabled = false, previews
+# "none"), and the pipeline uploads the site it built (README, "Turning a
+# Pages project's Git builds off"). The Git connection stays, for the
+# project's settings and its domains.
 #
 # PUBLIC_SITE_URL is a literal rather than a Doppler value: it is a site's
 # canonical domain, not a secret, and the same in every environment.
@@ -65,7 +65,6 @@ locals {
       compatibility_flags = []
       # Deployed by the canonical pipeline, which builds with its own copy
       # of these values (doppler/github.tf).
-      git_deployments = false
       production_env = {
         DEEJAYTOOLS_API                   = local.doppler["DEEJAYTOOLS_API"]
         DEEJAYTOOLS_CLERK_PUBLISHABLE_KEY = local.doppler["DEEJAYTOOLS_CLERK_PUBLISHABLE_KEY"]
@@ -85,7 +84,6 @@ locals {
       compatibility_flags = ["nodejs_compat"]
       # Deployed by the canonical pipeline, which builds with its own copy
       # of these values (doppler/github.tf).
-      git_deployments = false
       production_env = {
         PUBLIC_API_URL               = local.doppler["PUBLIC_API_URL"]
         PUBLIC_CLERK_PUBLISHABLE_KEY = local.doppler["PUBLIC_CLERK_PUBLISHABLE_KEY"]
@@ -105,7 +103,6 @@ locals {
       compatibility_flags = []
       # Deployed by the canonical pipeline, which builds with its own copy
       # of these values (doppler/github.tf).
-      git_deployments = false
       production_env = {
         GOOGLE_CALENDAR_PUBLIC_API_KEY = local.doppler["GOOGLE_CALENDAR_PUBLIC_API_KEY"]
         PUBLIC_API_URL                 = local.doppler["PUBLIC_API_URL"]
@@ -125,7 +122,6 @@ locals {
       compatibility_flags = []
       # Deployed by the canonical pipeline, which builds with its own copy
       # of these values (doppler/github.tf).
-      git_deployments = false
       production_env = {
         PUBLIC_API_URL            = local.doppler["PUBLIC_API_URL"]
         PUBLIC_TURNSTILE_SITE_KEY = local.doppler["PUBLIC_TURNSTILE_SITE_KEY"]
@@ -145,7 +141,6 @@ locals {
       # of the feed address (doppler/github.tf). The site's Functions still
       # read these at run time, so functions/api/calendar.ts reads the feed
       # address from here.
-      git_deployments = false
       production_env = {
         PUBLIC_CALENDAR_ICS_URL = local.doppler["PUBLIC_CALENDAR_ICS_URL"]
         PUBLIC_SITE_URL         = "https://kwalla.dance"
@@ -180,8 +175,8 @@ resource "cloudflare_pages_project" "site" {
       repo_id                        = each.value.repo_id
       production_branch              = "main"
       pr_comments_enabled            = true
-      production_deployments_enabled = try(each.value.git_deployments, true)
-      preview_deployment_setting     = try(each.value.git_deployments, true) ? "all" : "none"
+      production_deployments_enabled = false
+      preview_deployment_setting     = "none"
       preview_branch_includes        = ["*"]
       path_includes                  = ["*"]
     }
