@@ -21,6 +21,9 @@ exemptions:
   - rule: CD-042
     paths: [.github/workflows/contract.yml]
     reason: "contract.yml runs on repository_dispatch (dev-api-deployed) because its trigger is the other side of the contract: api-kaianolevine-com sends it once its development API is deployed, so dev's script meets the API that is actually live. No commit to this repository starts that run, so it cannot be a ci.yml job after the pipeline; a change here already runs the same suite as the pipeline's contract stage. It only reads, and deploys nothing."
+  - rule: CD-043
+    paths: [cloudflare_pages.tf]
+    reason: "The Pages projects in cloudflare_pages.tf build repositories outside mini-app-polis (dance-geek-productions' bameo-wcs and capital-swing-convention), which the canonical pipeline does not run for, so Cloudflare's Git builds are their only deploy. Every fleet site is in cloudflare_pages_sites.tf, whose projects have Git builds off."
   - rule: DOC-003
     reason: >
       No releases, so no changelog to keep. A change reaches AWS by a merged

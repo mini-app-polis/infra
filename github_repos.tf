@@ -26,14 +26,16 @@ locals {
     # bypass.
     ".github" = {
       main_requires_pull_request = true
+      # Its ci.yml calls its own pipeline (profile shared-workflows), so
+      # each check is named under the pipeline job.
       main_required_checks = [
-        "security / secret scan",
-        "security / dependency audit (python)",
-        "security / static analysis",
-        "security / sbom",
+        "pipeline / stages / security / secret scan",
+        "pipeline / stages / security / dependency audit (python)",
+        "pipeline / stages / security / static analysis",
+        "pipeline / stages / security / sbom",
         # self-test.yml's gate: workflow static analysis, the release
         # tooling's audit and every profile's fixture.
-        "test / gate",
+        "pipeline / self-test / gate",
       ]
       main_bypass_app_ids = [local.promote_app_id]
     }

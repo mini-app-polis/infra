@@ -397,16 +397,6 @@ resource "cloudflare_list" "wcsmn_com" {
     },
     {
       redirect = {
-        source_url            = "wcsmn-com.pages.dev/"
-        target_url            = "https://www.wcsmn.com/"
-        status_code           = 301
-        subpath_matching      = true
-        preserve_path_suffix  = true
-        preserve_query_string = true
-      }
-    },
-    {
-      redirect = {
         source_url            = "wcsmn.com/"
         target_url            = "https://www.wcsmn.com/"
         status_code           = 301

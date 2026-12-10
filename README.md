@@ -487,8 +487,11 @@ push: `main` to production, any other branch as a preview (`dev` serves at
 `dev.<project>.pages.dev`, where the `dev.` domains point). A site whose
 repository has moved onto the canonical pipeline (mini-app-polis/.github,
 "Deploy stage") is deployed by the pipeline instead, which uploads the site
-it built with `wrangler pages deploy`. In that same change, its entry in
-`cloudflare_pages_sites.tf` (or `cloudflare_pages.tf`) gets:
+it built with `wrangler pages deploy`. Every site in
+`cloudflare_pages_sites.tf` is one: its projects set
+`production_deployments_enabled = false` and `preview_deployment_setting =
+"none"` outright, so a site added there is deployed only by the pipeline. A
+project in `cloudflare_pages.tf` opts in, in that same change, with:
 
 ```hcl
 git_deployments = false

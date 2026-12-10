@@ -32,14 +32,6 @@ locals {
       build_command   = "npm run build"
       destination_dir = "dist"
     }
-    "wcsmn-com" = {
-      owner           = "kaianolevine"
-      owner_id        = "202033240"
-      repo_name       = "wcsmn.com"
-      repo_id         = "1143831533"
-      build_command   = "git fetch --force --tags --prune || true && git fetch --unshallow --tags 2>/dev/null || true && SITE_VERSION=\"$(git describe --tags --abbrev=0 2>/dev/null || git describe --tags --always)\" npm run build:11ty"
-      destination_dir = "dist"
-    }
   }
 
   # Custom domain → the Pages project serving it, for every project in the
