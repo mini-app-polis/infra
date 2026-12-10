@@ -1,5 +1,6 @@
 # modules/github-repo: the fleet's shape by default, and a private
-# repository without the public-only security settings. Planned against a
+# repository without the public-only security settings or a production
+# environment. Planned against a
 # mocked provider, so it reads nothing from GitHub:
 #
 #   terraform init && terraform test
@@ -41,6 +42,21 @@ run "public_repo_has_the_fleet_shape" {
     condition     = length(github_repository_ruleset.protect_main) == 1 && github_repository_ruleset.protect_main[0].rules[0].deletion && github_repository_ruleset.protect_main[0].rules[0].non_fast_forward
     error_message = "A repository carries protect-main: no deletion and no force-push on the default branch."
   }
+
+  assert {
+    condition     = length(github_repository_environment.production) == 1 && github_repository_environment.production[0].environment == "production" && github_repository_environment.production[0].deployment_branch_policy[0].custom_branch_policies && !github_repository_environment.production[0].deployment_branch_policy[0].protected_branches
+    error_message = "A repository has a production environment limited to named branches by default."
+  }
+
+  assert {
+    condition     = length(github_repository_environment_deployment_policy.main) == 1 && github_repository_environment_deployment_policy.main[0].branch_pattern == "main"
+    error_message = "The production environment deploys from main only."
+  }
+
+  assert {
+    condition     = length(github_repository_environment.production[0].reviewers) == 0
+    error_message = "The production environment has no required reviewers: the merge into main is the approval."
+  }
 }
 
 run "private_repo_has_no_public_only_settings" {
@@ -51,10 +67,11 @@ run "private_repo_has_no_public_only_settings" {
   }
 
   variables {
-    name         = "example-private"
-    visibility   = "private"
-    dev_branch   = false
-    protect_main = false
+    name                   = "example-private"
+    visibility             = "private"
+    dev_branch             = false
+    protect_main           = false
+    production_environment = false
   }
 
   assert {
@@ -65,5 +82,10 @@ run "private_repo_has_no_public_only_settings" {
   assert {
     condition     = length(github_branch.dev) == 0
     error_message = "dev_branch = false declares no dev branch."
+  }
+
+  assert {
+    condition     = length(github_repository_environment.production) == 0 && length(github_repository_environment_deployment_policy.main) == 0
+    error_message = "production_environment = false declares no environment and no branch policy."
   }
 }

@@ -60,3 +60,15 @@ variable "main_bypass_app_ids" {
   type        = list(number)
   default     = []
 }
+
+variable "production_environment" {
+  description = "Whether the repository has the `production` environment, deployable from main only: every repository on the canonical pipeline that runs a job in it."
+  type        = bool
+  default     = true
+}
+
+variable "production_admins_bypass" {
+  description = "Whether an administrator may deploy to `production` past its branch policy."
+  type        = bool
+  default     = true
+}

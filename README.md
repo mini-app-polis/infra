@@ -539,8 +539,8 @@ App, synced to its Railway service by `doppler/railway.tf`:
 
 | App | Secrets | Where | Permissions |
 | --- | --- | --- | --- |
-| `mini-app-polis-infra-read` | `INFRA_READ_APP_CLIENT_ID`, `INFRA_READ_APP_PRIVATE_KEY`; the same values as `TERRAFORM_PLAN_APP_CLIENT_ID`, `TERRAFORM_PLAN_APP_PRIVATE_KEY` | repository secrets, plan jobs (pull request and nightly) | Repository: Administration **Read**, Contents **Read**, Metadata **Read**. Organization: Administration **Read** |
-| `mini-app-polis-infra-write` | `INFRA_WRITE_APP_CLIENT_ID`, `INFRA_WRITE_APP_PRIVATE_KEY`; the same values as `TERRAFORM_APPLY_APP_CLIENT_ID`, `TERRAFORM_APPLY_APP_PRIVATE_KEY` | `production` environment secrets, apply job | Repository: Administration **Write**, Contents **Write**, Metadata **Read**. Organization: Administration **Write** |
+| `mini-app-polis-infra-read` | `INFRA_READ_APP_CLIENT_ID`, `INFRA_READ_APP_PRIVATE_KEY`; the same values as `TERRAFORM_PLAN_APP_CLIENT_ID`, `TERRAFORM_PLAN_APP_PRIVATE_KEY` | repository secrets, plan jobs (pull request and nightly) | Repository: Administration **Read**, Contents **Read**, Environments **Read**, Metadata **Read**. Organization: Administration **Read** |
+| `mini-app-polis-infra-write` | `INFRA_WRITE_APP_CLIENT_ID`, `INFRA_WRITE_APP_PRIVATE_KEY`; the same values as `TERRAFORM_APPLY_APP_CLIENT_ID`, `TERRAFORM_APPLY_APP_PRIVATE_KEY` | `production` environment secrets, apply job | Repository: Administration **Write**, Contents **Write**, Environments **Read and write**, Metadata **Read**. Organization: Administration **Write** |
 | `mini-app-polis-signals` | `SIGNALS_APP_CLIENT_ID`, `SIGNALS_APP_PRIVATE_KEY` | api-kaianolevine-com's Railway service, production | Repository: Issues **Read and write**, Metadata **Read** |
 
 Apps rather than fine-grained personal access tokens: an App acts
@@ -553,9 +553,13 @@ infra Apps, at Read and Write, when a resource's plan first needs it.
 Every repository in the organisation is declared through
 `modules/github-repo`, which holds the fleet's shape: public, main and
 dev, secret scanning and push protection, merge options, Actions and
-workflow-token permissions, and the `protect-main` ruleset (no deletion
+workflow-token permissions, the `protect-main` ruleset (no deletion
 or force-push of the default branch, on every repository whether or not
-it is on the canonical pipeline). A repository can also require
+it is on the canonical pipeline), and the `production` environment the
+pipeline's production jobs run in, deployable from `main` only, with no
+reviewers or wait timer (not on wcs-wiki, which has no CI, or .github,
+whose profile deploys nothing). The environment's secrets are Doppler's
+(`doppler/github.tf`), not held here. A repository can also require
 pull requests into `main` with named checks passing, and name the GitHub
 Apps that bypass that (`.github`: its release pushes as the promote App;
 GitHub does not accept GitHub Actions itself as a bypass actor). A cog's repository comes with
