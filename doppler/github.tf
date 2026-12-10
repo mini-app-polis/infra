@@ -20,6 +20,8 @@
 # them.
 #
 # Each source names a vault config and secret, "prd.NAME" or "dev.NAME".
+# A composite secret is several sources in one value, a `NAME=value` line
+# each, which Doppler resolves in place (local.github_composites).
 # A value that comes from this repository's own resources (a role ARN, a
 # function name) is not a secret and has no place in the vault: it is a
 # doppler_secret below, which keeps it in this root's state.
@@ -86,6 +88,27 @@ locals {
   workflow_machine_keys = {
     "task-manager-cog" = "TASK_MANAGER_SWEEP_API_KEY"
     "wiki-curator-cog" = "WIKI_CURATOR_DEPLOY_API_KEY"
+  }
+
+  # Secrets made of several vault values, one `NAME=value` line each
+  # (sync key → secret name → env name → vault source). The canonical
+  # pipeline's terraform-infra profile reads its provider tokens this way:
+  # TERRAFORM_PLAN_ENV as a repository secret, TERRAFORM_APPLY_ENV as a
+  # `production` environment secret.
+  github_composites = {
+    "infra" = {
+      TERRAFORM_PLAN_ENV = {
+        CLOUDFLARE_API_TOKEN = "prd.CLOUDFLARE_API_TOKEN_READ"
+        DOPPLER_TOKEN        = "prd.DOPPLER_TOKEN_PAGES"
+      }
+    }
+    "infra/production" = {
+      TERRAFORM_APPLY_ENV = {
+        CLOUDFLARE_API_TOKEN = "prd.CLOUDFLARE_API_TOKEN"
+        DOPPLER_TOKEN        = "prd.DOPPLER_TOKEN_PAGES"
+        INFRA_APPLY_API_KEY  = "prd.INFRA_APPLY_API_KEY"
+      }
+    }
   }
 
   # Per sync: the repository, the GitHub environment if any, its secrets and
@@ -181,11 +204,15 @@ locals {
       "infra" = {
         repo        = "infra"
         environment = null
+        # The plan's: by the names infra's own workflows read, and by the
+        # canonical pipeline's (TERRAFORM_PLAN_*).
         secrets = {
-          CLOUDFLARE_API_TOKEN_READ  = "prd.CLOUDFLARE_API_TOKEN_READ"
-          DOPPLER_TOKEN_PAGES        = "prd.DOPPLER_TOKEN_PAGES"
-          INFRA_READ_APP_CLIENT_ID   = "prd.INFRA_READ_APP_CLIENT_ID"
-          INFRA_READ_APP_PRIVATE_KEY = "prd.INFRA_READ_APP_PRIVATE_KEY"
+          CLOUDFLARE_API_TOKEN_READ      = "prd.CLOUDFLARE_API_TOKEN_READ"
+          DOPPLER_TOKEN_PAGES            = "prd.DOPPLER_TOKEN_PAGES"
+          INFRA_READ_APP_CLIENT_ID       = "prd.INFRA_READ_APP_CLIENT_ID"
+          INFRA_READ_APP_PRIVATE_KEY     = "prd.INFRA_READ_APP_PRIVATE_KEY"
+          TERRAFORM_PLAN_APP_CLIENT_ID   = "prd.INFRA_READ_APP_CLIENT_ID"
+          TERRAFORM_PLAN_APP_PRIVATE_KEY = "prd.INFRA_READ_APP_PRIVATE_KEY"
         }
         variables = {}
         literals  = local.root.ci_roles
@@ -193,14 +220,33 @@ locals {
       "infra/production" = {
         repo        = "infra"
         environment = "production"
+        # The apply's: by the names infra's own workflows read, and by the
+        # canonical pipeline's (TERRAFORM_APPLY_*).
         secrets = {
-          CLOUDFLARE_API_TOKEN        = "prd.CLOUDFLARE_API_TOKEN"
-          INFRA_APPLY_API_KEY         = "prd.INFRA_APPLY_API_KEY"
-          INFRA_WRITE_APP_CLIENT_ID   = "prd.INFRA_WRITE_APP_CLIENT_ID"
-          INFRA_WRITE_APP_PRIVATE_KEY = "prd.INFRA_WRITE_APP_PRIVATE_KEY"
+          CLOUDFLARE_API_TOKEN            = "prd.CLOUDFLARE_API_TOKEN"
+          INFRA_APPLY_API_KEY             = "prd.INFRA_APPLY_API_KEY"
+          INFRA_WRITE_APP_CLIENT_ID       = "prd.INFRA_WRITE_APP_CLIENT_ID"
+          INFRA_WRITE_APP_PRIVATE_KEY     = "prd.INFRA_WRITE_APP_PRIVATE_KEY"
+          TERRAFORM_APPLY_APP_CLIENT_ID   = "prd.INFRA_WRITE_APP_CLIENT_ID"
+          TERRAFORM_APPLY_APP_PRIVATE_KEY = "prd.INFRA_WRITE_APP_PRIVATE_KEY"
         }
         variables = {}
         literals  = {}
+      }
+      "kwalla-dance" = {
+        repo        = "kwalla-dance"
+        environment = null
+        # CLOUDFLARE_PAGES_API_TOKEN: the pipeline's deploy uploads the site
+        # with it.
+        secrets = { CLOUDFLARE_PAGES_API_TOKEN = "prd.CLOUDFLARE_PAGES_API_TOKEN" }
+        # The site's build-time value (ci.yml's site-build-env), the same
+        # Doppler value cloudflare_pages_sites.tf gives its Pages project.
+        variables = { PUBLIC_CALENDAR_ICS_URL = "prd.PUBLIC_CALENDAR_ICS_URL" }
+        literals = merge(
+          try({ SITE_URL_DEVELOPMENT = local.pages_dev_urls["kwalla-dance"] }, {}),
+          try({ SITE_URL_PRODUCTION = local.pages_production_urls["kwalla-dance"] }, {}),
+          local.pages_account,
+        )
       }
       "wcs-wiki" = {
         repo        = "wcs-wiki"
@@ -325,7 +371,8 @@ locals {
   )
 
   # References for scripts/doppler_references.py: secrets masked, variables
-  # unmasked, so the sync makes them Actions variables.
+  # unmasked, so the sync makes them Actions variables. A composite is its
+  # lines' references joined, masked.
   github_references = concat(
     [
       for key, target in local.github_targets : {
@@ -334,6 +381,12 @@ locals {
         refs = merge(
           { for name, source in target.secrets : name => { ref = "$${${lookup(local.vault_home, split(".", source)[1], local.vault_settings)}.${source}}", visibility = "masked" } },
           { for name, source in target.variables : name => { ref = "$${${lookup(local.vault_home, split(".", source)[1], local.vault_settings)}.${source}}", visibility = "unmasked" } },
+          {
+            for name, lines in lookup(local.github_composites, key, {}) : name => {
+              ref        = join("\n", [for env_name, source in lines : "${env_name}=$${${lookup(local.vault_home, split(".", source)[1], local.vault_settings)}.${source}}"])
+              visibility = "masked"
+            }
+          },
         )
       }
     ],
