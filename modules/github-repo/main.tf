@@ -166,3 +166,31 @@ resource "github_repository_ruleset" "protect_main" {
     ignore_changes = [bypass_actors]
   }
 }
+
+# The `production` GitHub Environment the canonical pipeline's production
+# jobs run in (a deploy, infra's apply, a library's publish), deployable
+# from main only. GitHub creates the environment on a job's first run,
+# open to every branch; held here, a job from any other branch is refused
+# before it can read the environment's secrets. No reviewers or wait
+# timer: the merge into main is the approval. The secrets are not held
+# here: Doppler syncs them (doppler/github.tf).
+resource "github_repository_environment" "production" {
+  count = var.production_environment ? 1 : 0
+
+  repository        = github_repository.this.name
+  environment       = "production"
+  can_admins_bypass = var.production_admins_bypass
+
+  deployment_branch_policy {
+    protected_branches     = false
+    custom_branch_policies = true
+  }
+}
+
+resource "github_repository_environment_deployment_policy" "main" {
+  count = var.production_environment ? 1 : 0
+
+  repository     = github_repository.this.name
+  environment    = github_repository_environment.production[0].environment
+  branch_pattern = "main"
+}
