@@ -48,16 +48,22 @@ resource "doppler_environment" "local_dev" {
 # The owner's working sessions. owner-session is read only with the owner's
 # own Doppler login and syncs nowhere: it holds the keys a session on the
 # workstation signs in to the API with (common-python-utils' file-task as
-# claude-session, rotator-cog's rotate.py as owner-console), and what the
-# API client needs to find the API. prd reads the vault's prd, dev its dev.
+# claude-session, rotator-cog's rotate.py as owner-console), what the
+# API client needs to find the API, and what api-kaianolevine-com's
+# register_discord_commands.py registers the /task command with (prd only:
+# there is one task-filing Discord application). prd reads the vault's prd,
+# dev its dev.
 
 locals {
   owner_session = {
     prd = {
-      CLAUDE_SESSION_API_KEY = "prd.CLAUDE_SESSION_API_KEY"
-      ENVIRONMENT            = "prd.ENVIRONMENT"
-      KAIANO_API_BASE_URL    = "prd.KAIANO_API_BASE_URL"
-      OWNER_CONSOLE_API_KEY  = "prd.OWNER_CONSOLE_API_KEY"
+      CLAUDE_SESSION_API_KEY  = "prd.CLAUDE_SESSION_API_KEY"
+      DISCORD_APPLICATION_ID  = "prd.DISCORD_APPLICATION_ID"
+      DISCORD_BOT_TOKEN       = "prd.DISCORD_BOT_TOKEN"
+      DISCORD_TASK_CHANNEL_ID = "prd.DISCORD_TASK_CHANNEL_ID"
+      ENVIRONMENT             = "prd.ENVIRONMENT"
+      KAIANO_API_BASE_URL     = "prd.KAIANO_API_BASE_URL"
+      OWNER_CONSOLE_API_KEY   = "prd.OWNER_CONSOLE_API_KEY"
     }
     dev = {
       CLAUDE_SESSION_API_KEY  = "dev.CLAUDE_SESSION_API_KEY"

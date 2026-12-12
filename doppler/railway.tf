@@ -50,6 +50,13 @@ locals {
       "CONTACT_FROM_EMAIL",
       "CONTACT_TO_EMAIL",
       "CORS_ORIGINS",
+      # The /task command's interactions endpoint: the application's id and
+      # public key check each request, and only the owner in the task
+      # channel may file. Settings, not secrets.
+      "DISCORD_APPLICATION_ID",
+      "DISCORD_OWNER_USER_ID",
+      "DISCORD_PUBLIC_KEY",
+      "DISCORD_TASK_CHANNEL_ID",
       "DISCORD_WEBHOOK_URL_ACTIVITY",
       "DISCORD_WEBHOOK_URL_DEFAULT",
       "DISCORD_WEBHOOK_URL_ERRORS",
