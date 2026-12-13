@@ -1,0 +1,111 @@
+name: doppler
+
+# Applies doppler/ (Doppler's projects, configs and syncs) and writes the
+# references in them (scripts/doppler_references.py), so a merged change to
+# the layout reaches Doppler without a workstation. README.md, "Doppler
+# layout", says what each part does.
+#
+# CI calls it after the pipeline on every push to main that the pipeline
+# passed (ci.yml), because doppler/ also reads the root's outputs (a new
+# cog's deploy variables). It also runs on demand:
+#
+#   gh workflow run doppler.yml -R mini-app-polis/infra
+#
+# A plan with nothing to change applies nothing; the references are written
+# either way, so a name added to the vault since the last run is picked up.
+# As for the root, a plan that destroys or replaces anything is refused
+# unless the pull request that merged it carries the allow-destroy label.
+#
+# The token is DOPPLER_TOKEN_TERRAFORM, a production environment secret: a
+# Doppler service account that manages every project, so it reads every
+# secret too. Only this job reads it, and the environment deploys only from
+# main, as the root's apply does.
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: doppler-apply
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: read
+    env:
+      TF_IN_AUTOMATION: "1"
+      TF_INPUT: "0"
+      SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.16.2"
+          terraform_wrapper: false
+
+      # doppler/'s state and the root outputs it reads are in the state bucket.
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Plan, guard and apply doppler/
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_TERRAFORM }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ -z "${DOPPLER_TOKEN}" ]; then
+            echo "::error::DOPPLER_TOKEN_TERRAFORM is not set in the production environment."
+            exit 1
+          fi
+          terraform -chdir=doppler init
+          set +e
+          terraform -chdir=doppler plan -no-color -detailed-exitcode -out tfplan
+          code=$?
+          set -e
+          case "${code}" in
+            0)
+              echo "doppler/: no changes."
+              echo "- \`doppler/\`: no changes" >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            2)
+              destroys="$(terraform -chdir=doppler show -json tfplan \
+                | jq -r '.resource_changes[]? | select(.change.actions | index("delete")) | "\(.change.actions | join("/"))  \(.address)"')"
+              if [ -n "${destroys}" ]; then
+                labels="$(gh api "repos/${GITHUB_REPOSITORY}/commits/${SHA}/pulls" --jq '[.[0].labels[]?.name] | join(" ")')"
+                if [[ " ${labels} " != *" allow-destroy "* ]]; then
+                  echo "::error::Refusing to apply unlabelled destroys or replacements in doppler/:"
+                  echo "${destroys}"
+                  exit 1
+                fi
+                echo "::warning::Applying destroys or replacements in doppler/, allowed by allow-destroy:"
+                echo "${destroys}"
+              fi
+              terraform -chdir=doppler apply -no-color tfplan
+              echo "- \`doppler/\`: applied" >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            *)
+              exit 1
+              ;;
+          esac
+
+      - name: Write the references
+        env:
+          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN_TERRAFORM }}
+        run: |
+          set -euo pipefail
+          terraform -chdir=doppler output -json references \
+            | python3 scripts/doppler_references.py --create-missing --apply

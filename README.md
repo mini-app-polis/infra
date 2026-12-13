@@ -41,8 +41,8 @@ one Terraform root with one state:
   that api-kaianolevine-com's six-hour dispatch claim window outlasts every
   cog's longest possible job
 - `doppler/` — Doppler's layout: a project per consumer and its syncs, a
-  separate root applied from the workstation (see
-  [Doppler layout](#doppler-layout))
+  separate root applied by `.github/workflows/doppler.yml` after the root's
+  apply (see [Doppler layout](#doppler-layout))
 - `scripts/doppler_references.py` — writes the references in those
   projects' configs
 - `scripts/check_*.py` — CI checks that the values this configuration
@@ -107,7 +107,7 @@ in Doppler), pass it `non_settings_names = local.non_settings_names` (see
 "Doppler layout"), add it to the `cogs` output and
 `cog_max_in_flight_seconds` in `outputs.tf`, and merge. The apply creates the
 cog's repository (`modules/github-repo`), `doppler/github.tf` gives it its
-deploy variables (when `doppler/` is next applied, above), and the apply job files a board task to confirm the new
+deploy variables (`doppler/` applies right after the root, above), and the apply job files a board task to confirm the new
 alert subscription email (`scripts/file_sns_confirmations.py`): that click is
 the one step left to a person. That script's call to `POST /v1/tasks` is
 checked against the development API by a read-only contract suite
@@ -274,13 +274,24 @@ function names) are not secrets and are written by Terraform; everything
 else is a reference into the vault. Nothing in GitHub is set by hand.
 
 `doppler/` declares the projects and their syncs. It is a root of its own,
-with its own state, applied from the workstation with the owner's Doppler
-login. Nothing in GitHub holds a token that can do it: on Doppler's Team
-plan any role that can see a project can read its secrets, so a token that
-plans this layout reads every secret in it. Terraform does not write the
-references themselves, since a `doppler_secret` resource keeps the value
-its reference resolves to in state. `scripts/doppler_references.py` writes
-them from `doppler/`'s `references` output.
+with its own state, applied by `.github/workflows/doppler.yml`: CI calls it
+after the pipeline on every push to main that passed, and it runs on demand
+with `gh workflow run doppler.yml -R mini-app-polis/infra`. It plans, refuses
+destroys and replacements unless the merged pull request carries the
+`allow-destroy` label (as the root's apply does), applies, then writes the
+references. Its token is `DOPPLER_TOKEN_TERRAFORM`, a production
+environment secret only that job reads: a Doppler service account that
+manages every project. On Doppler's Team plan any role that can see a
+project can read its secrets, so this token reads the whole vault; the
+control is the environment, which deploys only from main, as for the root's
+AdministratorAccess apply role. Terraform does not write the references
+themselves, since a `doppler_secret` resource keeps the value its reference
+resolves to in state. `scripts/doppler_references.py` writes them from
+`doppler/`'s `references` output.
+
+The same steps from the workstation, with the owner's Doppler login, are
+for bootstrapping the token itself (it reaches GitHub through `doppler/`)
+and for when CI cannot run:
 
 ```bash
 export AWS_PROFILE=miniapppolis

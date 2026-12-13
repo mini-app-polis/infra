@@ -109,6 +109,19 @@ jobs:
     # the evaluation key and the errors channel's webhook.
     secrets: inherit
 
+  # After the root's apply, Doppler's layout: doppler/ and its references
+  # (doppler.yml says how). Only when the pipeline passed on main.
+  doppler:
+    needs: pipeline
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      id-token: write
+      pull-requests: read
+    # Its one secret is a production environment secret, which the called
+    # job reads itself (it runs in that environment); nothing is passed.
+    uses: ./.github/workflows/doppler.yml
+
   # After a merge, main is dev plus a merge commit. Move dev up to it so the
   # next pull request starts from what main holds. A plain push: if dev has
   # gained commits main does not have, it is not a fast-forward, the push

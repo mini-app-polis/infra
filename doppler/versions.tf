@@ -9,7 +9,8 @@ terraform {
   }
 }
 
-# The token comes from DOPPLER_TOKEN in the environment: the owner's own
-# CLI login, on the workstation. Nothing in GitHub holds a token that can
-# do this — see README.md, "Doppler layout".
+# The token comes from DOPPLER_TOKEN in the environment: in CI,
+# DOPPLER_TOKEN_TERRAFORM, a production environment secret only
+# .github/workflows/doppler.yml reads; on the workstation, the owner's own
+# CLI login. See README.md, "Doppler layout".
 provider "doppler" {}
