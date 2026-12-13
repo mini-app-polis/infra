@@ -228,6 +228,7 @@ locals {
         # canonical pipeline's (TERRAFORM_APPLY_*).
         secrets = {
           CLOUDFLARE_API_TOKEN            = "prd.CLOUDFLARE_API_TOKEN"
+          DOPPLER_TOKEN_TERRAFORM         = "prd.DOPPLER_TOKEN_TERRAFORM"
           INFRA_APPLY_API_KEY             = "prd.INFRA_APPLY_API_KEY"
           INFRA_WRITE_APP_CLIENT_ID       = "prd.INFRA_WRITE_APP_CLIENT_ID"
           INFRA_WRITE_APP_PRIVATE_KEY     = "prd.INFRA_WRITE_APP_PRIVATE_KEY"
