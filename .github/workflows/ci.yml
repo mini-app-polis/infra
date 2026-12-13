@@ -118,9 +118,12 @@ jobs:
       contents: read
       id-token: write
       pull-requests: read
-    # Its one secret is a production environment secret, which the called
-    # job reads itself (it runs in that environment); nothing is passed.
+    # Its one secret, DOPPLER_TOKEN_TERRAFORM, is a production environment
+    # secret. The called job runs in that environment, but a called workflow
+    # sees only the secrets its caller passes, so they are inherited, as for
+    # the pipeline above.
     uses: ./.github/workflows/doppler.yml
+    secrets: inherit
 
   # After a merge, main is dev plus a merge commit. Move dev up to it so the
   # next pull request starts from what main holds. A plain push: if dev has
