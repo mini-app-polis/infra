@@ -55,6 +55,7 @@ locals {
     "infra"                  = { production_admins_bypass = false }
     "kwalla-dance"           = {}
     "wcs-wiki"               = { visibility = "private", dev_branch = false, protect_main = false, production_environment = false }
+    "website-astro-landing"  = { default_workflow_permissions = "read" }
     "website-astro-software" = { default_workflow_permissions = "read" }
     "website-astro-wcs"      = { default_workflow_permissions = "read" }
     "website-astro-wcsmn"    = {}

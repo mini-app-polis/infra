@@ -12,6 +12,11 @@ resource "github_repository" "this" {
   name       = var.name
   visibility = var.visibility
 
+  # A repository created here (not imported) starts with one commit, so
+  # main exists for github_branch_default and dev can branch from it. Only
+  # read on create: see ignore_changes.
+  auto_init = true
+
   has_issues      = true
   has_projects    = true
   has_wiki        = var.has_wiki
@@ -56,7 +61,11 @@ resource "github_repository" "this" {
     # not held afterwards. The infra-write App that applies does have push
     # access (Contents write), so an update sends their real values back;
     # it must keep it, or an apply would turn every merge method off.
+    #
+    # auto_init only shapes a repository's creation; the imported ones were
+    # created without it, and a change to it never applies afterwards.
     ignore_changes = [
+      auto_init,
       allow_merge_commit,
       allow_squash_merge,
       allow_rebase_merge,
