@@ -108,6 +108,8 @@ locals {
     "DISCORD_WEBHOOK_URL_ACTIVITY",
     "DISCORD_WEBHOOK_URL_ERRORS",
     "ENVIRONMENT",
+    # The producer key (account.tf): it enqueues deejaytools-worker-cog's
+    # jobs on deejaytools-worker-jobs.fifo.
     "EVALUATION_QUEUE_PRODUCER_KEY_ID",
     "EVALUATION_QUEUE_PRODUCER_SECRET",
     "FEEDBACK_FROM_EMAIL",

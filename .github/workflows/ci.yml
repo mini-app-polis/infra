@@ -59,8 +59,9 @@ jobs:
       # says why it is a root of its own); validated, never planned, on a
       # pull request.
       terraform-roots: rulesets
-      # layers.tf zips the fpcalc layer from build/, which is not committed.
-      terraform-prepare-commands: python3 scripts/fetch_fpcalc.py
+      # layers.tf zips the fpcalc and ffmpeg layers from build/, which is not
+      # committed.
+      terraform-prepare-commands: python3 scripts/fetch_fpcalc.py && python3 scripts/fetch_ffmpeg.py
       aws-plan-role-arn: ${{ vars.AWS_PLAN_ROLE_ARN }}
       aws-apply-role-arn: ${{ vars.AWS_APPLY_ROLE_ARN }}
       aws-region: ${{ vars.AWS_REGION }}

@@ -25,3 +25,28 @@ resource "aws_lambda_layer_version" "fpcalc" {
   compatible_runtimes      = ["python3.14"]
   compatible_architectures = ["x86_64"]
 }
+
+# FFmpeg's static build, for deejaytools-worker-cog's song builds and audio
+# checks (ecosystem-standards ADR-0020, section 4). scripts/fetch_ffmpeg.py
+# puts the pinned, checksummed release at build/ffmpeg-layer/bin/ffmpeg
+# before plan and apply, as for fpcalc. ffmpeg alone: with ffprobe beside it
+# the zip passes the 50 MB a layer can be uploaded directly, and ffmpeg
+# reports a file's duration and streams on its own.
+data "archive_file" "ffmpeg_layer" {
+  type             = "zip"
+  source_dir       = "${path.root}/build/ffmpeg-layer"
+  output_path      = "${path.root}/.terraform/ffmpeg-layer.zip"
+  output_file_mode = "0755"
+}
+
+resource "aws_lambda_layer_version" "ffmpeg" {
+  layer_name  = "ffmpeg"
+  description = "FFmpeg (static, linux x86_64) at /opt/bin/ffmpeg"
+  filename    = data.archive_file.ffmpeg_layer.output_path
+
+  # Keyed to the binary rather than the zip, as fpcalc's is.
+  source_code_hash = filebase64sha256("${path.root}/build/ffmpeg-layer/bin/ffmpeg")
+
+  compatible_runtimes      = ["python3.14"]
+  compatible_architectures = ["x86_64"]
+}

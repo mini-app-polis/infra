@@ -67,9 +67,10 @@ resource "aws_iam_openid_connect_provider" "github" {
 
 # ── The API's sending identity ───────────────────────────────────────────
 
-# api-kaianolevine-com is the fleet's only producer. One identity for one
-# API; its access key is minted by hand straight into Doppler
-# (`aws iam create-access-key --user-name evaluator-producer`), never by
+# The APIs' one producer identity: api-kaianolevine-com enqueues with it,
+# and api-deejaytools with the same key (doppler/railway.tf) for
+# deejaytools-worker-cog's queue. Its access key is minted by hand straight
+# into Doppler (`aws iam create-access-key --user-name evaluator-producer`), never by
 # Terraform. There is no OIDC path from Railway, so this is the account's
 # one long-lived credential — the thing most worth a rotation reminder.
 resource "aws_iam_user" "producer" {

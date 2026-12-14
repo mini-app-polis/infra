@@ -126,22 +126,26 @@ queue's name from the block's `name`, as for every cog.
 ## Lambda layers
 
 `layers.tf` holds the native binaries a function needs and its Python package
-cannot carry. Today that is chromaprint's static `fpcalc`, for deejay-cog's
-fingerprint function (`module.deejay_fingerprint`): Lambda unpacks a layer
-under `/opt`, and the binary is at `/opt/bin/fpcalc`, on the function's
-`PATH`.
+cannot carry: chromaprint's static `fpcalc`, for deejay-cog's fingerprint
+function (`module.deejay_fingerprint`), and a static `ffmpeg`, for
+deejaytools-worker-cog's function (`module.deejaytools_worker`). Lambda
+unpacks a layer under `/opt`, and each binary is at `/opt/bin/<name>`, on the
+function's `PATH`.
 
-The binary is not committed. `scripts/fetch_fpcalc.py` downloads the pinned
-release, refuses it unless its SHA-256 matches, and leaves it in `build/`,
-where `layers.tf` zips it. CI runs it before every plan and apply; run it
-once before planning on a workstation:
+The binaries are not committed. `scripts/fetch_fpcalc.py` and
+`scripts/fetch_ffmpeg.py` each download a pinned release, refuse it unless
+its SHA-256 matches, and leave the binary in `build/`, where `layers.tf` zips
+it. CI runs them before every plan and apply; run them once before planning
+on a workstation:
 
 ```sh
 python3 scripts/fetch_fpcalc.py
+python3 scripts/fetch_ffmpeg.py
 ```
 
-A new version changes the script's `VERSION` and `SHA256` together. The layer
-is keyed to the binary's hash, so an unchanged binary publishes nothing new.
+A new version changes the script's pin and `SHA256` together. Each layer is
+keyed to its binary's hash, so an unchanged binary publishes nothing new.
+A layer's zip is uploaded directly, which Lambda caps at 50 MB.
 
 ## rotator-cog's tokens
 

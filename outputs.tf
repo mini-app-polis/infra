@@ -7,13 +7,14 @@ output "cogs" {
   description = "Per cog: the repository variables its deploy job reads, and where to look when a job dead-letters."
   value = {
     for name, m in {
-      evaluator      = module.evaluator
-      deejay         = module.deejay
-      transcription  = module.transcription
-      "wiki-curator" = module.wiki_curator
-      "task-manager" = module.task_manager
-      "task-refiner" = module.task_refiner
-      rotator        = module.rotator
+      evaluator            = module.evaluator
+      deejay               = module.deejay
+      "deejaytools-worker" = module.deejaytools_worker
+      transcription        = module.transcription
+      "wiki-curator"       = module.wiki_curator
+      "task-manager"       = module.task_manager
+      "task-refiner"       = module.task_refiner
+      rotator              = module.rotator
     } :
     name => {
       AWS_DEPLOY_ROLE_ARN = m.deploy_role_arn
@@ -81,6 +82,7 @@ output "doppler_consumers" {
         module.deejay_fingerprint,
         module.deejay_library,
         module.deejay_intake,
+        module.deejaytools_worker,
         module.transcription,
         module.wiki_curator,
         module.task_manager,
@@ -106,6 +108,9 @@ locals {
   # scripts/check_claim_window.py fails the plan when the two differ.
   dispatch_claim_window_seconds = 6 * 3600
 
+  # The cogs api-kaianolevine-com dispatches through those claims.
+  # deejaytools-worker is not one: api-deejaytools holds its jobs' claims
+  # and leases.
   cog_max_in_flight_seconds = {
     evaluator        = module.evaluator.max_in_flight_seconds
     deejay           = module.deejay.max_in_flight_seconds
