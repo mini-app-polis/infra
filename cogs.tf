@@ -453,9 +453,13 @@ module "deejaytools_worker" {
   # Reads its own Doppler project, deejaytools-worker-cog (README.md,
   # "Doppler layout"); the names below say which vault value each one
   # references.
+  # GOOGLE_DRIVE_PARENT_FOLDER_ID is the deejaytools Drive root, the vault
+  # value api-deejaytools reads: the folder sweep lists its event folders, and
+  # a production trash moves a file under its _deprecated folder.
   ssm_parameters = {
     DEEJAYTOOLS_WORKER_COG_API_KEY = "DEEJAYTOOLS_WORKER_COG_API_KEY"
     GOOGLE_CREDENTIALS_JSON        = "GOOGLE_CREDENTIALS_JSON"
+    GOOGLE_DRIVE_PARENT_FOLDER_ID  = "GOOGLE_DRIVE_PARENT_FOLDER_ID"
   }
   ssm_optional_parameters = {
     LOGGING_LEVEL   = "LOGGING_LEVEL"
