@@ -9,7 +9,7 @@ The layer (layers.tf) zips build/fpcalc-layer/, so this runs before
 It downloads the pinned release, refuses it unless its SHA-256 is the one
 pinned here, and leaves the binary at build/fpcalc-layer/bin/fpcalc. A Lambda
 layer is unpacked under /opt, and /opt/bin is on the function's PATH, so
-deejay-cog's fingerprint function finds `fpcalc` there.
+music-catalog-cog's fingerprint function finds `fpcalc` there.
 
 The static build decodes audio itself, so no ffmpeg is needed beside it.
 Changing the version means changing VERSION and SHA256 together; the layer

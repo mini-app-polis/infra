@@ -31,7 +31,6 @@ locals {
   # machine key. Once a function deploys from it, the root's outputs name
   # its project, and their names take its place here.
   cogs_without_function = {
-    "music-catalog-cog" = { MUSIC_CATALOG_COG_API_KEY = "MUSIC_CATALOG_COG_API_KEY" }
     "music-history-cog" = { MUSIC_HISTORY_COG_API_KEY = "MUSIC_HISTORY_COG_API_KEY" }
   }
 

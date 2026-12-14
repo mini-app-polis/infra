@@ -117,17 +117,34 @@ api-kaianolevine-com's development API is deployed (`dev-api-deployed`).
 
 A second function for an existing cog is another block with the same
 `github_repo`, `create_repository = false` and the holding block's
-`repository_id`, as deejay-cog's fingerprint and library functions are. Each
+`repository_id`. A cog whose repository `github_repos.tf` holds names it the
+same way, by `module.github_repo["<repository>"].repo_id`. Each function
 gets its own queue, so a long job on one holds up nothing on another, its own
 output in `outputs.tf`, and its own pair of deploy variables in
 `doppler/github.tf`, which deploy it from the cog's CI. The API derives the
 queue's name from the block's `name`, as for every cog.
 
+Which repository deploys which function:
+
+| Function (`cogs.tf`) | Deployed by | Deploy variables |
+| --- | --- | --- |
+| `deejay` | deejay-cog | `AWS_DEPLOY_ROLE_ARN`, `AWS_FUNCTION_NAME` |
+| `deejay-fingerprint` | music-catalog-cog | `AWS_FINGERPRINT_DEPLOY_ROLE_ARN`, `AWS_FINGERPRINT_FUNCTION_NAME` |
+| `deejay-library` | music-catalog-cog | `AWS_LIBRARY_DEPLOY_ROLE_ARN`, `AWS_LIBRARY_FUNCTION_NAME` |
+| `deejay-intake` | music-catalog-cog | `AWS_INTAKE_DEPLOY_ROLE_ARN`, `AWS_INTAKE_FUNCTION_NAME` |
+| `deejaytools-worker` | deejaytools-worker-cog | `AWS_DEPLOY_ROLE_ARN`, `AWS_FUNCTION_NAME` |
+| every other cog | the cog's own repository | `AWS_DEPLOY_ROLE_ARN`, `AWS_FUNCTION_NAME` |
+
+music-catalog-cog's three functions kept deejay-cog's function names, so
+their queues, alarms and the API's queue names did not change when they
+moved (ecosystem-standards ADR-0020); each reads music-catalog-cog's Doppler
+project.
+
 ## Lambda layers
 
 `layers.tf` holds the native binaries a function needs and its Python package
-cannot carry: chromaprint's static `fpcalc`, for deejay-cog's fingerprint
-function (`module.deejay_fingerprint`), and a static `ffmpeg`, for
+cannot carry: chromaprint's static `fpcalc`, for music-catalog-cog's
+fingerprint function (`module.deejay_fingerprint`), and a static `ffmpeg`, for
 deejaytools-worker-cog's function (`module.deejaytools_worker`). Lambda
 unpacks a layer under `/opt`, and each binary is at `/opt/bin/<name>`, on the
 function's `PATH`.

@@ -66,9 +66,12 @@ locals {
     "identity"               = {}
     "infra"                  = { production_admins_bypass = false, main_required_checks = ["pipeline / stages / plan"] }
     "kwalla-dance"           = {}
-    # deejay-cog's successors (ecosystem-standards ADR-0020), held here until
-    # deejay-cog's functions deploy from them. Their Doppler projects and
-    # syncs are doppler/main.tf's cogs_without_function.
+    # deejay-cog's successors (ecosystem-standards ADR-0020), declared before
+    # any function deployed from them, and still held here. music-catalog-cog's
+    # functions (cogs.tf, module.deejay_fingerprint, module.deejay_library,
+    # module.deejay_intake) name it by id. music-history-cog has none yet:
+    # its Doppler project and syncs are doppler/main.tf's
+    # cogs_without_function.
     "music-catalog-cog"      = { default_workflow_permissions = "read", auto_init = true }
     "music-history-cog"      = { default_workflow_permissions = "read", auto_init = true }
     "wcs-wiki"               = { visibility = "private", dev_branch = false, protect_main = false, production_environment = false }

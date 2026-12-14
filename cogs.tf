@@ -151,28 +151,31 @@ module "deejay" {
   }
 }
 
-# deejay-cog's second function: identifies a music file with no usable tags
+# music-catalog-cog's fingerprint function, deejay-cog's until the split
+# (ecosystem-standards ADR-0020): identifies a music file with no usable tags
 # by its fingerprint (deejay-cog ADR-0007, decisions 3 and 4). It runs from
-# deejay-cog's package, deployed through its own role, with chromaprint's
-# fpcalc from the layer. Kept apart from the deejay worker so only this
+# music-catalog-cog's package, deployed through its own role, with
+# chromaprint's fpcalc from the layer. Kept apart from the deejay worker so only this
 # function carries the binary, and so the AcoustID rate limit (3 requests a
 # second) and its longer per-file time hold up nothing else.
 module "deejay_fingerprint" {
   source = "./modules/cog-worker"
 
-  # deejay-cog's repository is held by module.deejay.
+  # music-catalog-cog's repository is held by github_repos.tf, as
+  # deejaytools-worker-cog's is; this block names it.
   create_repository    = false
-  github_repository_id = module.deejay.repository_id
+  github_repository_id = module.github_repo["music-catalog-cog"].repo_id
 
   name                     = "deejay-fingerprint"
-  github_repo              = "mini-app-polis/deejay-cog"
+  github_repo              = "mini-app-polis/music-catalog-cog"
   github_oidc_provider_arn = aws_iam_openid_connect_provider.github.arn
   alert_email              = local.alert_email
   api_base_url             = var.kaiano_api_base_url
   non_settings_names       = local.non_settings_names
 
-  # The handler module is deejay-cog's to build. x86_64, like the
-  # deejay worker, and the only architecture chromaprint ships fpcalc for.
+  # The handler module is music-catalog-cog's to build (deejay_cog.*, its
+  # shim's name). x86_64, like the deejay worker, and the only architecture
+  # chromaprint ships fpcalc for.
   handler      = "deejay_cog.fingerprint.lambda_handler"
   architecture = "x86_64"
   layers       = [aws_lambda_layer_version.fpcalc.arn]
@@ -198,11 +201,16 @@ module "deejay_fingerprint" {
     SPOTIPY_REDIRECT_URI = "http://127.0.0.1:8888/callback"
   }
 
-  # Reads deejay-cog's own Doppler project, like the deejay worker.
+  # Reads music-catalog-cog's Doppler project, named for its repository,
+  # under deejay-cog's names but for the API key.
+  # DEEJAY_COG_API_KEY stays beside music-catalog-cog's own key only for
+  # deejay-cog's code, which runs here until music-catalog-cog's first
+  # deploy replaces it; it goes when deejay-cog is archived.
   ssm_parameters = {
-    ACOUSTID_API_KEY        = "ACOUSTID_API_KEY"
-    DEEJAY_COG_API_KEY      = "DEEJAY_COG_API_KEY"
-    GOOGLE_CREDENTIALS_JSON = "GOOGLE_CREDENTIALS_JSON"
+    ACOUSTID_API_KEY          = "ACOUSTID_API_KEY"
+    DEEJAY_COG_API_KEY        = "DEEJAY_COG_API_KEY"
+    GOOGLE_CREDENTIALS_JSON   = "GOOGLE_CREDENTIALS_JSON"
+    MUSIC_CATALOG_COG_API_KEY = "MUSIC_CATALOG_COG_API_KEY"
   }
   # It finishes the new-music intake for the files it identifies, so it
   # reads the same folders as the deejay worker (its modes are the API's
@@ -224,31 +232,34 @@ module "deejay_fingerprint" {
   }
 }
 
-# deejay-cog's third function: the library modes (every library-* mode), on
+# music-catalog-cog's library function, deejay-cog's until the split
+# (ecosystem-standards ADR-0020): the library modes (every library-* mode), on
 # a queue of their own. A library run works until its deadline when it has
 # a backlog, and on the deejay worker's FIFO queue a run that kept failing
 # held every job behind it, live-play ingest included, for half an hour.
 # Here a library run waits only on another library run. It runs from
-# deejay-cog's package, deployed through its own role; its handler accepts
-# library-* modes alone, so any other mode fails and is dead-lettered
+# music-catalog-cog's package, deployed through its own role; its handler
+# accepts library-* modes alone, so any other mode fails and is dead-lettered
 # rather than run. The API derives this queue's name from the cog name
 # deejay-library, as for every cog (job_queue.queue_name).
 module "deejay_library" {
   source = "./modules/cog-worker"
 
-  # deejay-cog's repository is held by module.deejay.
+  # music-catalog-cog's repository is held by github_repos.tf, as
+  # deejaytools-worker-cog's is; this block names it.
   create_repository    = false
-  github_repository_id = module.deejay.repository_id
+  github_repository_id = module.github_repo["music-catalog-cog"].repo_id
 
   name                     = "deejay-library"
-  github_repo              = "mini-app-polis/deejay-cog"
+  github_repo              = "mini-app-polis/music-catalog-cog"
   github_oidc_provider_arn = aws_iam_openid_connect_provider.github.arn
   alert_email              = local.alert_email
   api_base_url             = var.kaiano_api_base_url
   non_settings_names       = local.non_settings_names
 
-  # The handler module is deejay-cog's to build. x86_64, like the deejay
-  # worker, for the same compiled wheels.
+  # The handler module is music-catalog-cog's to build (deejay_cog.*, its
+  # shim's name). x86_64, like the deejay worker, for the same compiled
+  # wheels.
   handler      = "deejay_cog.library_worker.lambda_handler"
   architecture = "x86_64"
 
@@ -275,12 +286,16 @@ module "deejay_library" {
     SPOTIPY_REDIRECT_URI = "http://127.0.0.1:8888/callback"
   }
 
-  # Reads deejay-cog's own Doppler project, like the deejay worker, and
-  # the same names: the library steps share the music flows' folders, run
-  # records and Spotify client.
+  # Reads music-catalog-cog's Doppler project, named for its repository,
+  # under deejay-cog's names but for the API key: the library steps share
+  # the music flows' folders, run records and Spotify client.
+  # DEEJAY_COG_API_KEY stays beside music-catalog-cog's own key only for
+  # deejay-cog's code, which runs here until music-catalog-cog's first
+  # deploy replaces it; it goes when deejay-cog is archived.
   ssm_parameters = {
-    DEEJAY_COG_API_KEY      = "DEEJAY_COG_API_KEY"
-    GOOGLE_CREDENTIALS_JSON = "GOOGLE_CREDENTIALS_JSON"
+    DEEJAY_COG_API_KEY        = "DEEJAY_COG_API_KEY"
+    GOOGLE_CREDENTIALS_JSON   = "GOOGLE_CREDENTIALS_JSON"
+    MUSIC_CATALOG_COG_API_KEY = "MUSIC_CATALOG_COG_API_KEY"
   }
   # Identify hands files with no usable tags to the fingerprint function.
   send_queues = {
@@ -313,7 +328,8 @@ module "deejay_library" {
   }
 }
 
-# deejay-cog's fourth function: new-music intake, on a queue of its own. A
+# music-catalog-cog's new-music intake function, deejay-cog's until the split
+# (ecosystem-standards ADR-0020), on a queue of its own. A
 # batch of several hundred files drains 25 files a run, each run queueing
 # the next, and on the deejay worker's FIFO queue that held process-new-files
 # and ingest-live-history for about two hours on 2026-11-13 (and tripped
@@ -326,19 +342,21 @@ module "deejay_library" {
 module "deejay_intake" {
   source = "./modules/cog-worker"
 
-  # deejay-cog's repository is held by module.deejay.
+  # music-catalog-cog's repository is held by github_repos.tf, as
+  # deejaytools-worker-cog's is; this block names it.
   create_repository    = false
-  github_repository_id = module.deejay.repository_id
+  github_repository_id = module.github_repo["music-catalog-cog"].repo_id
 
   name                     = "deejay-intake"
-  github_repo              = "mini-app-polis/deejay-cog"
+  github_repo              = "mini-app-polis/music-catalog-cog"
   github_oidc_provider_arn = aws_iam_openid_connect_provider.github.arn
   alert_email              = local.alert_email
   api_base_url             = var.kaiano_api_base_url
   non_settings_names       = local.non_settings_names
 
-  # The handler module is deejay-cog's to build. x86_64, like the deejay
-  # worker, for the same compiled wheels.
+  # The handler module is music-catalog-cog's to build (deejay_cog.*, its
+  # shim's name). x86_64, like the deejay worker, for the same compiled
+  # wheels.
   handler      = "deejay_cog.intake_worker.lambda_handler"
   architecture = "x86_64"
 
@@ -363,11 +381,15 @@ module "deejay_intake" {
     SPOTIPY_REDIRECT_URI = "http://127.0.0.1:8888/callback"
   }
 
-  # Reads deejay-cog's own Doppler project, like the deejay worker, and the
-  # same names.
+  # Reads music-catalog-cog's Doppler project, named for its repository,
+  # under deejay-cog's names but for the API key.
+  # DEEJAY_COG_API_KEY stays beside music-catalog-cog's own key only for
+  # deejay-cog's code, which runs here until music-catalog-cog's first
+  # deploy replaces it; it goes when deejay-cog is archived.
   ssm_parameters = {
-    DEEJAY_COG_API_KEY      = "DEEJAY_COG_API_KEY"
-    GOOGLE_CREDENTIALS_JSON = "GOOGLE_CREDENTIALS_JSON"
+    DEEJAY_COG_API_KEY        = "DEEJAY_COG_API_KEY"
+    GOOGLE_CREDENTIALS_JSON   = "GOOGLE_CREDENTIALS_JSON"
+    MUSIC_CATALOG_COG_API_KEY = "MUSIC_CATALOG_COG_API_KEY"
   }
   # Files with no usable tags go on to the fingerprint function
   # (deejay-cog ADR-0007, decision 3).
@@ -415,7 +437,7 @@ module "deejaytools_worker" {
 
   # The repository is held by github_repos.tf, where it was declared before
   # any function deployed from it, and stays there: this block names it, as
-  # deejay-cog's second function names deejay-cog's.
+  # music-catalog-cog's functions name music-catalog-cog's.
   create_repository    = false
   github_repository_id = module.github_repo["deejaytools-worker-cog"].repo_id
 

@@ -28,7 +28,7 @@ output "cogs" {
 }
 
 output "deejay_fingerprint" {
-  description = "deejay-cog's fingerprint function: the repository variables its deploy step reads, and where to look when a job dead-letters."
+  description = "music-catalog-cog's fingerprint function: the repository variables its deploy step reads, and where to look when a job dead-letters."
   value = {
     AWS_DEPLOY_ROLE_ARN = module.deejay_fingerprint.deploy_role_arn
     AWS_FUNCTION_NAME   = module.deejay_fingerprint.function_name
@@ -39,7 +39,7 @@ output "deejay_fingerprint" {
 }
 
 output "deejay_library" {
-  description = "deejay-cog's library function: the repository variables its deploy step reads, and where to look when a job dead-letters."
+  description = "music-catalog-cog's library function: the repository variables its deploy step reads, and where to look when a job dead-letters."
   value = {
     AWS_DEPLOY_ROLE_ARN = module.deejay_library.deploy_role_arn
     AWS_FUNCTION_NAME   = module.deejay_library.function_name
@@ -50,7 +50,7 @@ output "deejay_library" {
 }
 
 output "deejay_intake" {
-  description = "deejay-cog's new-music intake function: the repository variables its deploy step reads, and where to look when a job dead-letters."
+  description = "music-catalog-cog's new-music intake function: the repository variables its deploy step reads, and where to look when a job dead-letters."
   value = {
     AWS_DEPLOY_ROLE_ARN = module.deejay_intake.deploy_role_arn
     AWS_FUNCTION_NAME   = module.deejay_intake.function_name
@@ -73,7 +73,8 @@ output "watcher" {
 
 output "doppler_consumers" {
   description = "Per worker's own Doppler project: each name its code reads → the vault's name for the value. doppler/ lays out each project's configs and syncs from this."
-  # deejay-cog's four functions share its project, so their names merge.
+  # A cog's functions share its project, so their names merge:
+  # music-catalog-cog's three functions read one.
   value = {
     for project, references in {
       for m in [

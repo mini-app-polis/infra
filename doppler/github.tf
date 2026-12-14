@@ -48,11 +48,20 @@ locals {
         AWS_DEPLOY_ROLE_ARN = local.root.watcher.AWS_DEPLOY_ROLE_ARN
         AWS_FUNCTION_NAME   = local.root.watcher.AWS_FUNCTION_NAME
       }
+      # Its three functions' variables only: it has no function by its own
+      # name (below).
+      "music-catalog-cog" = merge(
+        local.fingerprint_deploy_variables,
+        local.library_deploy_variables,
+        local.intake_deploy_variables,
+      )
     },
   )
 
-  # deejay-cog deploys a second function, its fingerprint function, through
-  # a role of its own; until the root has applied it there is nothing to add.
+  # music-catalog-cog deploys three functions, each through a role of its
+  # own (deejay-cog's until the split, ecosystem-standards ADR-0020): its
+  # fingerprint function; until the root has applied it there is nothing
+  # to add.
   fingerprint_deploy_variables = try({
     AWS_FINGERPRINT_DEPLOY_ROLE_ARN = local.root.deejay_fingerprint.AWS_DEPLOY_ROLE_ARN
     AWS_FINGERPRINT_FUNCTION_NAME   = local.root.deejay_fingerprint.AWS_FUNCTION_NAME
@@ -127,7 +136,7 @@ locals {
           if owner == repo
         }
         variables = {}
-        literals  = repo == "deejay-cog" ? merge(variables, local.fingerprint_deploy_variables, local.library_deploy_variables, local.intake_deploy_variables) : variables
+        literals  = variables
       }
     },
     {
@@ -525,6 +534,40 @@ resource "doppler_secret" "github" {
   name       = each.value.name
   value      = each.value.value
   visibility = "unmasked"
+}
+
+# The three functions' deploy variables moved from deejay-cog's ci config to
+# music-catalog-cog's (ecosystem-standards ADR-0020). A secret's project is
+# fixed once made, so each is replaced in its new project, not edited.
+
+moved {
+  from = doppler_secret.github["deejay-cog/AWS_FINGERPRINT_DEPLOY_ROLE_ARN"]
+  to   = doppler_secret.github["music-catalog-cog/AWS_FINGERPRINT_DEPLOY_ROLE_ARN"]
+}
+
+moved {
+  from = doppler_secret.github["deejay-cog/AWS_FINGERPRINT_FUNCTION_NAME"]
+  to   = doppler_secret.github["music-catalog-cog/AWS_FINGERPRINT_FUNCTION_NAME"]
+}
+
+moved {
+  from = doppler_secret.github["deejay-cog/AWS_LIBRARY_DEPLOY_ROLE_ARN"]
+  to   = doppler_secret.github["music-catalog-cog/AWS_LIBRARY_DEPLOY_ROLE_ARN"]
+}
+
+moved {
+  from = doppler_secret.github["deejay-cog/AWS_LIBRARY_FUNCTION_NAME"]
+  to   = doppler_secret.github["music-catalog-cog/AWS_LIBRARY_FUNCTION_NAME"]
+}
+
+moved {
+  from = doppler_secret.github["deejay-cog/AWS_INTAKE_DEPLOY_ROLE_ARN"]
+  to   = doppler_secret.github["music-catalog-cog/AWS_INTAKE_DEPLOY_ROLE_ARN"]
+}
+
+moved {
+  from = doppler_secret.github["deejay-cog/AWS_INTAKE_FUNCTION_NAME"]
+  to   = doppler_secret.github["music-catalog-cog/AWS_INTAKE_FUNCTION_NAME"]
 }
 
 resource "doppler_secrets_sync_github_actions" "repository" {
