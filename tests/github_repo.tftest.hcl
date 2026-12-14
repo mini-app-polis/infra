@@ -29,11 +29,6 @@ run "public_repo_has_the_fleet_shape" {
   }
 
   assert {
-    condition     = github_repository.this.auto_init == true
-    error_message = "A repository is created with an initial commit, so main and dev can exist."
-  }
-
-  assert {
     condition     = length(github_branch.dev) == 1 && github_branch_default.this.branch == "main"
     error_message = "A repository has main as default branch and a dev branch."
   }

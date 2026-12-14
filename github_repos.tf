@@ -17,6 +17,11 @@
 # that. infra's second
 # ruleset, "main" (pull requests and the plan check required), is held by
 # hand, not here.
+#
+# website-astro-landing is unheld and has no dev branch until its first
+# commit is on main: pipeline-main admits a change to the default branch
+# only by pull request, an empty repository has no branch to open one
+# against, and dev branches from main.
 
 locals {
   # The promote GitHub App (mini-app-polis-promote), by its numeric App ID.
@@ -55,7 +60,7 @@ locals {
     "infra"                  = { production_admins_bypass = false }
     "kwalla-dance"           = {}
     "wcs-wiki"               = { visibility = "private", dev_branch = false, protect_main = false, production_environment = false }
-    "website-astro-landing"  = { default_workflow_permissions = "read" }
+    "website-astro-landing"  = { default_workflow_permissions = "read", protect_main = false, dev_branch = false }
     "website-astro-software" = { default_workflow_permissions = "read" }
     "website-astro-wcs"      = { default_workflow_permissions = "read" }
     "website-astro-wcsmn"    = {}
