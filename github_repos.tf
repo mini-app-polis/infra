@@ -14,9 +14,10 @@
 # branch, and no `production` environment: wcs-wiki has no CI, and
 # .github's profile deploys nothing. infra's environment was set up by hand
 # with no administrator bypass of the apply's branch policy, and keeps
-# that. infra's second
-# ruleset, "main" (pull requests and the plan check required), is held by
-# hand, not here.
+# that. A change reaches infra's main only once its plan has passed
+# (main_required_checks): the plan is where an unlabelled destroy is
+# refused. The pull request itself is required by the organisation's
+# pipeline-main ruleset (rulesets/).
 #
 # website-astro-landing is unheld and has no dev branch until its first
 # commit is on main: pipeline-main admits a change to the default branch
@@ -57,7 +58,7 @@ locals {
     "deejaytools-com"        = {}
     "ecosystem-standards"    = {}
     "identity"               = {}
-    "infra"                  = { production_admins_bypass = false }
+    "infra"                  = { production_admins_bypass = false, main_required_checks = ["pipeline / stages / plan"] }
     "kwalla-dance"           = {}
     "wcs-wiki"               = { visibility = "private", dev_branch = false, protect_main = false, production_environment = false }
     "website-astro-landing"  = { default_workflow_permissions = "read", protect_main = false, dev_branch = false }
