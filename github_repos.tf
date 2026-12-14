@@ -46,11 +46,11 @@ locals {
       # environment.
       production_environment = false
     }
-    "api-deejaytools"        = {}
-    "api-kaianolevine-com"   = { default_workflow_permissions = "read" }
-    "common-python-utils"    = {}
-    "db-ops"                 = {}
-    "deejaytools-com"        = {}
+    "api-deejaytools"      = {}
+    "api-kaianolevine-com" = { default_workflow_permissions = "read" }
+    "common-python-utils"  = {}
+    "db-ops"               = {}
+    "deejaytools-com"      = {}
     # A cog's repository before any function deploys from it
     # (ecosystem-standards ADR-0020): held here until one does. Its Doppler
     # project and syncs are doppler/main.tf's cogs_without_function.
