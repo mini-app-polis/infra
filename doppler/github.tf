@@ -32,8 +32,11 @@ locals {
 
   root = data.terraform_remote_state.infra.outputs
 
-  # The Lambda workers' deploy variables, from the root's outputs.
+  # The Lambda workers' deploy variables, from the root's outputs, and
+  # none yet for a cog no function deploys from (main.tf), so its sync is
+  # in place before its first deploy.
   worker_deploy_variables = merge(
+    { for repo in keys(local.cogs_without_function) : repo => {} },
     {
       for name, cog in local.root.cogs : "${name}-cog" => {
         AWS_DEPLOY_ROLE_ARN = cog.AWS_DEPLOY_ROLE_ARN
