@@ -26,9 +26,19 @@ locals {
     prd = "Production"
   }
 
+  # A cog repository no function deploys from yet (ecosystem-standards
+  # ADR-0020): its project, configs and syncs are made now, holding only its
+  # machine key. Once a function deploys from it, the root's outputs name
+  # its project, and their names take its place here.
+  cogs_without_function = {
+    "deejaytools-worker-cog" = { DEEJAYTOOLS_WORKER_COG_API_KEY = "DEEJAYTOOLS_WORKER_COG_API_KEY" }
+    "music-catalog-cog"      = { MUSIC_CATALOG_COG_API_KEY = "MUSIC_CATALOG_COG_API_KEY" }
+    "music-history-cog"      = { MUSIC_HISTORY_COG_API_KEY = "MUSIC_HISTORY_COG_API_KEY" }
+  }
+
   # The Lambda workers, from the root's outputs: each worker's project and
   # the vault name behind each name its code reads.
-  workers = data.terraform_remote_state.infra.outputs.doppler_consumers
+  workers = merge(local.cogs_without_function, data.terraform_remote_state.infra.outputs.doppler_consumers)
 
   # What a worker's dev config adds for local runs, where the function's
   # own environment (ENVIRONMENT, KAIANO_API_BASE_URL) is not there. Outside

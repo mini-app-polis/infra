@@ -11,6 +11,7 @@
 resource "github_repository" "this" {
   name       = var.name
   visibility = var.visibility
+  auto_init  = var.auto_init
 
   has_issues      = true
   has_projects    = true
@@ -64,6 +65,8 @@ resource "github_repository" "this" {
       merge_commit_message,
       squash_merge_commit_title,
       squash_merge_commit_message,
+      # Acts only on create (variables.tf).
+      auto_init,
     ]
   }
 }

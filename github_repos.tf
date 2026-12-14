@@ -1,6 +1,6 @@
 # Every repository in mini-app-polis that is not a cog, in the shape
 # modules/github-repo declares. A cog's repository is created and held by
-# its module block in cogs.tf. The list was read from the GitHub API
+# its module block in cogs.tf, or here while no function deploys from it. The list was read from the GitHub API
 # (GET /orgs/mini-app-polis/repos) when these were first imported,
 # 2026-11-03; a repository created since is added here or, for a cog,
 # comes with its module block.
@@ -46,15 +46,23 @@ locals {
       # environment.
       production_environment = false
     }
-    "api-deejaytools"        = {}
-    "api-kaianolevine-com"   = { default_workflow_permissions = "read" }
-    "common-python-utils"    = {}
-    "db-ops"                 = {}
-    "deejaytools-com"        = {}
+    "api-deejaytools"      = {}
+    "api-kaianolevine-com" = { default_workflow_permissions = "read" }
+    "common-python-utils"  = {}
+    "db-ops"               = {}
+    "deejaytools-com"      = {}
+    # A cog's repository before any function deploys from it
+    # (ecosystem-standards ADR-0020): held here until one does. Its Doppler
+    # project and syncs are doppler/main.tf's cogs_without_function.
+    "deejaytools-worker-cog" = { default_workflow_permissions = "read", auto_init = true }
     "ecosystem-standards"    = {}
     "identity"               = {}
     "infra"                  = { production_admins_bypass = false, main_required_checks = ["pipeline / stages / plan"] }
     "kwalla-dance"           = {}
+    # deejay-cog's successors (ecosystem-standards ADR-0020), held here as
+    # deejaytools-worker-cog is until deejay-cog's functions deploy from them.
+    "music-catalog-cog"      = { default_workflow_permissions = "read", auto_init = true }
+    "music-history-cog"      = { default_workflow_permissions = "read", auto_init = true }
     "wcs-wiki"               = { visibility = "private", dev_branch = false, protect_main = false, production_environment = false }
     "website-astro-landing"  = { default_workflow_permissions = "read" }
     "website-astro-software" = { default_workflow_permissions = "read" }
@@ -69,6 +77,7 @@ module "github_repo" {
 
   name                         = each.key
   visibility                   = lookup(each.value, "visibility", "public")
+  auto_init                    = lookup(each.value, "auto_init", false)
   dev_branch                   = lookup(each.value, "dev_branch", true)
   has_wiki                     = lookup(each.value, "has_wiki", false)
   default_workflow_permissions = lookup(each.value, "default_workflow_permissions", "write")
