@@ -55,7 +55,11 @@ locals {
     "infra"                  = { production_admins_bypass = false }
     "kwalla-dance"           = {}
     "wcs-wiki"               = { visibility = "private", dev_branch = false, protect_main = false, production_environment = false }
-    "website-astro-landing"  = { default_workflow_permissions = "read" }
+    # Unheld, and without dev, until its first commit is on main:
+    # pipeline-main admits a change to the default branch only by pull
+    # request, an empty repository has no branch to open one against, and
+    # dev branches from main.
+    "website-astro-landing"  = { default_workflow_permissions = "read", protect_main = false, dev_branch = false }
     "website-astro-software" = { default_workflow_permissions = "read" }
     "website-astro-wcs"      = { default_workflow_permissions = "read" }
     "website-astro-wcsmn"    = {}
