@@ -199,18 +199,21 @@ resource "cloudflare_pages_project" "site" {
     }
   }
 
+  # A site with no build values sends no env_vars at all: the provider
+  # reads an empty map back as null and fails the apply as an inconsistent
+  # result.
   deployment_configs = {
     production = {
       compatibility_date  = each.value.compatibility_date
       compatibility_flags = each.value.compatibility_flags
       fail_open           = true
-      env_vars            = { for k, v in each.value.production_env : k => { type = "plain_text", value = v } }
+      env_vars            = length(each.value.production_env) > 0 ? { for k, v in each.value.production_env : k => { type = "plain_text", value = v } } : null
     }
     preview = {
       compatibility_date  = each.value.compatibility_date
       compatibility_flags = each.value.compatibility_flags
       fail_open           = true
-      env_vars            = { for k, v in each.value.preview_env : k => { type = "plain_text", value = v } }
+      env_vars            = length(each.value.preview_env) > 0 ? { for k, v in each.value.preview_env : k => { type = "plain_text", value = v } } : null
     }
   }
 }
