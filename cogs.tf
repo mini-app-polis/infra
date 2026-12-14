@@ -173,10 +173,9 @@ module "deejay_fingerprint" {
   api_base_url             = var.kaiano_api_base_url
   non_settings_names       = local.non_settings_names
 
-  # The handler module is music-catalog-cog's to build (deejay_cog.*, its
-  # shim's name). x86_64, like the deejay worker, and the only architecture
-  # chromaprint ships fpcalc for.
-  handler      = "deejay_cog.fingerprint.lambda_handler"
+  # The handler module is music-catalog-cog's to build. x86_64, like the
+  # deejay worker, and the only architecture chromaprint ships fpcalc for.
+  handler      = "music_catalog_cog.fingerprint.lambda_handler"
   architecture = "x86_64"
   layers       = [aws_lambda_layer_version.fpcalc.arn]
 
@@ -257,10 +256,9 @@ module "deejay_library" {
   api_base_url             = var.kaiano_api_base_url
   non_settings_names       = local.non_settings_names
 
-  # The handler module is music-catalog-cog's to build (deejay_cog.*, its
-  # shim's name). x86_64, like the deejay worker, for the same compiled
-  # wheels.
-  handler      = "deejay_cog.library_worker.lambda_handler"
+  # The handler module is music-catalog-cog's to build. x86_64, like the
+  # deejay worker, for the same compiled wheels.
+  handler      = "music_catalog_cog.library_worker.lambda_handler"
   architecture = "x86_64"
 
   # Lambda's ceiling: a library step with a backlog works until the
@@ -354,10 +352,9 @@ module "deejay_intake" {
   api_base_url             = var.kaiano_api_base_url
   non_settings_names       = local.non_settings_names
 
-  # The handler module is music-catalog-cog's to build (deejay_cog.*, its
-  # shim's name). x86_64, like the deejay worker, for the same compiled
-  # wheels.
-  handler      = "deejay_cog.intake_worker.lambda_handler"
+  # The handler module is music-catalog-cog's to build. x86_64, like the
+  # deejay worker, for the same compiled wheels.
+  handler      = "music_catalog_cog.intake_worker.lambda_handler"
   architecture = "x86_64"
 
   # As the deejay worker, where intake ran until now: a run takes at most
