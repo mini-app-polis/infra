@@ -53,9 +53,12 @@ jobs:
           role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
-      # layers.tf zips the fpcalc layer from build/, which is not committed.
-      - name: fetch fpcalc
-        run: python3 scripts/fetch_fpcalc.py
+      # layers.tf zips the fpcalc and ffmpeg layers from build/, which is not
+      # committed.
+      - name: fetch fpcalc and ffmpeg
+        run: |
+          python3 scripts/fetch_fpcalc.py
+          python3 scripts/fetch_ffmpeg.py
 
       - name: init
         run: terraform init

@@ -401,6 +401,68 @@ module "deejay_intake" {
   }
 }
 
+# api-deejaytools' heavy jobs (ecosystem-standards ADR-0020, section 4):
+# song builds, Drive jobs, song lengths, FFmpeg audio checks, waveforms and
+# the deleted-event folder sweep. api-deejaytools enqueues a job when it
+# creates one, with the producer key it already holds
+# (EVALUATION_QUEUE_PRODUCER_KEY_ID, doppler/railway.tf), whose `*-jobs`
+# grant covers this queue (account.tf). The worker claims the job through
+# api-deejaytools' internal routes as a named machine, does the Drive and
+# FFmpeg work, and posts the result back; claims, leases and retries stay in
+# the API. The queue is deejaytools-worker-jobs.fifo.
+module "deejaytools_worker" {
+  source = "./modules/cog-worker"
+
+  # The repository is held by github_repos.tf, where it was declared before
+  # any function deployed from it, and stays there: this block names it, as
+  # deejay-cog's second function names deejay-cog's.
+  create_repository    = false
+  github_repository_id = module.github_repo["deejaytools-worker-cog"].repo_id
+
+  name                     = "deejaytools-worker"
+  github_repo              = "mini-app-polis/deejaytools-worker-cog"
+  github_oidc_provider_arn = aws_iam_openid_connect_provider.github.arn
+  alert_email              = local.alert_email
+  api_base_url             = var.deejaytools_api_base_url
+  non_settings_names       = local.non_settings_names
+
+  # x86_64, like the deejay functions: the FFmpeg layer is the static linux
+  # x86_64 build, and the deploy builds the same manylinux wheels as theirs.
+  handler      = "deejaytools_worker_cog.worker.lambda_handler"
+  architecture = "x86_64"
+  layers       = [aws_lambda_layer_version.ffmpeg.arn]
+
+  # Sized by a song build, the largest job: up to 110 MB of upload bytes
+  # fetched from the API, held in memory and written to /tmp, run through
+  # FFmpeg, then uploaded to Drive. 3008 MB for the bytes and their copies
+  # with room to spare, and for the two vCPUs Lambda gives at that size,
+  # which FFmpeg uses. Lambda's ceiling for the timeout: two transfers of
+  # 110 MB and a transcode are minutes on a slow Drive. A failing job holds
+  # this queue for up to max_receive_count x (timeout + 60s), 48 minutes,
+  # and holds nothing else.
+  timeout_seconds = 900
+  memory_mb       = 3008
+
+  # Serialised to start: a song build and a folder sweep over one event's
+  # Drive folder would race. FIFO with one message group, as deejay, so jobs
+  # queue without being throttled; 3 receives is then three real failures.
+  fifo                 = true
+  reserved_concurrency = 1
+  max_receive_count    = 3
+
+  # Reads its own Doppler project, deejaytools-worker-cog (README.md,
+  # "Doppler layout"); the names below say which vault value each one
+  # references.
+  ssm_parameters = {
+    DEEJAYTOOLS_WORKER_COG_API_KEY = "DEEJAYTOOLS_WORKER_COG_API_KEY"
+    GOOGLE_CREDENTIALS_JSON        = "GOOGLE_CREDENTIALS_JSON"
+  }
+  ssm_optional_parameters = {
+    LOGGING_LEVEL   = "LOGGING_LEVEL"
+    SENTRY_DSN_COGS = "SENTRY_DSN_COGS"
+  }
+}
+
 module "transcription" {
   source = "./modules/cog-worker"
 

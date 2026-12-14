@@ -16,6 +16,12 @@ variable "kaiano_api_base_url" {
   default     = "https://api.kaianolevine.com"
 }
 
+variable "deejaytools_api_base_url" {
+  description = "api-deejaytools, which deejaytools-worker-cog calls back to."
+  type        = string
+  default     = "https://api.deejaytools.com"
+}
+
 variable "budget_limit_usd" {
   description = "Monthly budget. Set low on purpose — this should never fire."
   type        = number

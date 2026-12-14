@@ -1,6 +1,6 @@
 # Every repository in mini-app-polis that is not a cog, in the shape
 # modules/github-repo declares. A cog's repository is created and held by
-# its module block in cogs.tf, or here while no function deploys from it. The list was read from the GitHub API
+# its module block in cogs.tf, or here when it was declared before its first function. The list was read from the GitHub API
 # (GET /orgs/mini-app-polis/repos) when these were first imported,
 # 2026-11-03; a repository created since is added here or, for a cog,
 # comes with its module block.
@@ -58,16 +58,17 @@ locals {
     "common-python-utils"  = {}
     "db-ops"               = {}
     "deejaytools-com"      = {}
-    # A cog's repository before any function deploys from it
-    # (ecosystem-standards ADR-0020): held here until one does. Its Doppler
-    # project and syncs are doppler/main.tf's cogs_without_function.
+    # A cog's repository declared before any function deployed from it
+    # (ecosystem-standards ADR-0020), and still held here: its function's
+    # block (cogs.tf, module.deejaytools_worker) names it by id.
     "deejaytools-worker-cog" = { default_workflow_permissions = "read", auto_init = true }
     "ecosystem-standards"    = {}
     "identity"               = {}
     "infra"                  = { production_admins_bypass = false, main_required_checks = ["pipeline / stages / plan"] }
     "kwalla-dance"           = {}
-    # deejay-cog's successors (ecosystem-standards ADR-0020), held here as
-    # deejaytools-worker-cog is until deejay-cog's functions deploy from them.
+    # deejay-cog's successors (ecosystem-standards ADR-0020), held here until
+    # deejay-cog's functions deploy from them. Their Doppler projects and
+    # syncs are doppler/main.tf's cogs_without_function.
     "music-catalog-cog"      = { default_workflow_permissions = "read", auto_init = true }
     "music-history-cog"      = { default_workflow_permissions = "read", auto_init = true }
     "wcs-wiki"               = { visibility = "private", dev_branch = false, protect_main = false, production_environment = false }
