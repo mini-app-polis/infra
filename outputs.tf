@@ -175,12 +175,12 @@ output "db_backups" {
 }
 
 output "pipeline_ruleset" {
-  description = "What the rulesets root's pipeline-main ruleset reads from this one: the repositories declared without protect-main, never held, and the Apps that bypass it."
+  description = "What the rulesets root's pipeline-main ruleset reads from this one: the repositories declared without protect-main, never held, and the Apps that bypass it: the promote App for releases, the apply's App for a new repository's first commit."
   value = {
     excluded_repositories = [
       for name, repo in local.github_repos : name
       if !lookup(repo, "protect_main", true)
     ]
-    bypass_app_ids = [local.promote_app_id]
+    bypass_app_ids = [local.promote_app_id, local.infra_write_app_id]
   }
 }
