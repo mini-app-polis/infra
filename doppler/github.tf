@@ -387,6 +387,11 @@ locals {
       # The one GitHub login whose /reviewer comments run the reviewer's chat
       # and commands.
       REVIEW_OWNER_LOGIN = "prd.REVIEW_OWNER_LOGIN"
+
+      # The agent workflow's budget, in USD, for its one attempt to repair a
+      # change that fails CI's test stage: a setting, so it is raised with
+      # the agent's per-task cap and never in code.
+      AGENT_REPAIR_BUDGET_USD = "prd.AGENT_REPAIR_BUDGET_USD"
     }
   }
 
