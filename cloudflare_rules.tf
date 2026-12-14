@@ -294,11 +294,13 @@ resource "cloudflare_list" "kaianolevine" {
   name       = "kaianolevine"
   kind       = "redirect"
 
+  # Every other name for the landing page, to kaianolevine.com, which
+  # website-astro-landing serves.
   items = [
     {
       redirect = {
         source_url            = "all.kaianolevine.com/"
-        target_url            = "https://www.kaianolevine.com"
+        target_url            = "https://kaianolevine.com"
         status_code           = 301
         subpath_matching      = true
         preserve_path_suffix  = true
@@ -308,7 +310,7 @@ resource "cloudflare_list" "kaianolevine" {
     {
       redirect = {
         source_url            = "hub.kaianolevine.com/"
-        target_url            = "https://www.kaianolevine.com"
+        target_url            = "https://kaianolevine.com"
         status_code           = 301
         subpath_matching      = true
         preserve_path_suffix  = true
@@ -318,7 +320,7 @@ resource "cloudflare_list" "kaianolevine" {
     {
       redirect = {
         source_url            = "kaiano.fyi/"
-        target_url            = "https://www.kaianolevine.com"
+        target_url            = "https://kaianolevine.com"
         status_code           = 301
         subpath_matching      = true
         preserve_path_suffix  = true
@@ -327,8 +329,18 @@ resource "cloudflare_list" "kaianolevine" {
     },
     {
       redirect = {
-        source_url            = "kaianolevine.com/"
-        target_url            = "https://www.kaianolevine.com"
+        source_url            = "www.kaiano.fyi/"
+        target_url            = "https://kaianolevine.com"
+        status_code           = 301
+        subpath_matching      = true
+        preserve_path_suffix  = true
+        preserve_query_string = true
+      }
+    },
+    {
+      redirect = {
+        source_url            = "www.kaianolevine.com/"
+        target_url            = "https://kaianolevine.com"
         status_code           = 301
         subpath_matching      = true
         preserve_path_suffix  = true

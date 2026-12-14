@@ -31,15 +31,15 @@ locals {
     "torch.emberlabshq.app CNAME" = { zone = "emberlabshq.app", type = "CNAME", name = "torch.emberlabshq.app", content = "508dee9dcc047fd8.vercel-dns-017.com", proxied = false, ttl = 600, priority = null }
 
     # kaiano.fyi
-    "kaiano.fyi CNAME"     = { zone = "kaiano.fyi", type = "CNAME", name = "kaiano.fyi", content = "kaiano-all-website.pages.dev", proxied = true, ttl = 1, priority = null }
-    "www.kaiano.fyi CNAME" = { zone = "kaiano.fyi", type = "CNAME", name = "www.kaiano.fyi", content = "kaiano-all-website.pages.dev", proxied = true, ttl = 1, priority = null }
+    "kaiano.fyi CNAME"     = { zone = "kaiano.fyi", type = "CNAME", name = "kaiano.fyi", content = "website-astro-landing.pages.dev", proxied = true, ttl = 1, priority = null }
+    "www.kaiano.fyi CNAME" = { zone = "kaiano.fyi", type = "CNAME", name = "www.kaiano.fyi", content = "website-astro-landing.pages.dev", proxied = true, ttl = 1, priority = null }
 
     # kaianolevine.com
     "_dmarc.kaianolevine.com TXT"                  = { zone = "kaianolevine.com", type = "TXT", name = "_dmarc.kaianolevine.com", content = "\"v=DMARC1; p=none; rua=mailto:rua@dmarc.brevo.com\"", proxied = false, ttl = 3600, priority = null }
     "_railway-verify.api.kaianolevine.com TXT"     = { zone = "kaianolevine.com", type = "TXT", name = "_railway-verify.api.kaianolevine.com", content = "\"railway-verify=dd8197f6fe1961ff613d9a04d7aae5762d55024665c42262de6f91cf27750bd5\"", proxied = false, ttl = 3600, priority = null }
     "_railway-verify.dev-api.kaianolevine.com TXT" = { zone = "kaianolevine.com", type = "TXT", name = "_railway-verify.dev-api.kaianolevine.com", content = "\"railway-verify=44d117bab78002a2b7252dc10e90cbc3904bd41964ac61a41bcffd94fa507651\"", proxied = false, ttl = 3600, priority = null }
     "accounts.kaianolevine.com CNAME"              = { zone = "kaianolevine.com", type = "CNAME", name = "accounts.kaianolevine.com", content = "accounts.clerk.services", proxied = false, ttl = 1, priority = null }
-    "all.kaianolevine.com CNAME"                   = { zone = "kaianolevine.com", type = "CNAME", name = "all.kaianolevine.com", content = "kaiano-all-website.pages.dev", proxied = true, ttl = 1, priority = null }
+    "all.kaianolevine.com CNAME"                   = { zone = "kaianolevine.com", type = "CNAME", name = "all.kaianolevine.com", content = "website-astro-landing.pages.dev", proxied = true, ttl = 1, priority = null }
     "api.kaianolevine.com CNAME"                   = { zone = "kaianolevine.com", type = "CNAME", name = "api.kaianolevine.com", content = "ylpigaog.up.railway.app", proxied = true, ttl = 1, priority = null }
     "brevo1._domainkey.kaianolevine.com CNAME"     = { zone = "kaianolevine.com", type = "CNAME", name = "brevo1._domainkey.kaianolevine.com", content = "b1.kaianolevine-com.dkim.brevo.com", proxied = false, ttl = 3600, priority = null }
     "brevo2._domainkey.kaianolevine.com CNAME"     = { zone = "kaianolevine.com", type = "CNAME", name = "brevo2._domainkey.kaianolevine.com", content = "b2.kaianolevine-com.dkim.brevo.com", proxied = false, ttl = 3600, priority = null }
@@ -51,7 +51,7 @@ locals {
     "dev-api.kaianolevine.com CNAME"               = { zone = "kaianolevine.com", type = "CNAME", name = "dev-api.kaianolevine.com", content = "zlpqb0ae.up.railway.app", proxied = true, ttl = 1, priority = null }
     "dev.software.kaianolevine.com CNAME"          = { zone = "kaianolevine.com", type = "CNAME", name = "dev.software.kaianolevine.com", content = "dev.website-astro-software.pages.dev", proxied = true, ttl = 1, priority = null }
     "dev.wcs.kaianolevine.com CNAME"               = { zone = "kaianolevine.com", type = "CNAME", name = "dev.wcs.kaianolevine.com", content = "dev.website-astro-wcs.pages.dev", proxied = true, ttl = 1, priority = null }
-    "hub.kaianolevine.com CNAME"                   = { zone = "kaianolevine.com", type = "CNAME", name = "hub.kaianolevine.com", content = "kaiano-all-website.pages.dev", proxied = true, ttl = 1, priority = null }
+    "hub.kaianolevine.com CNAME"                   = { zone = "kaianolevine.com", type = "CNAME", name = "hub.kaianolevine.com", content = "website-astro-landing.pages.dev", proxied = true, ttl = 1, priority = null }
     "kaianolevine.com CNAME"                       = { zone = "kaianolevine.com", type = "CNAME", name = "kaianolevine.com", content = "website-astro-landing.pages.dev", proxied = true, ttl = 1, priority = null }
     "kaianolevine.com MX"                          = { zone = "kaianolevine.com", type = "MX", name = "kaianolevine.com", content = "smtp.google.com", proxied = false, ttl = 1, priority = 1 }
     "kaianolevine.com TXT"                         = { zone = "kaianolevine.com", type = "TXT", name = "kaianolevine.com", content = "\"brevo-code:3f35e457274d148d4e25e13f158f84fd\"", proxied = false, ttl = 3600, priority = null }
@@ -59,7 +59,7 @@ locals {
     "software.kaianolevine.com CNAME"              = { zone = "kaianolevine.com", type = "CNAME", name = "software.kaianolevine.com", content = "website-astro-software.pages.dev", proxied = true, ttl = 1, priority = null }
     "tech.kaianolevine.com CNAME"                  = { zone = "kaianolevine.com", type = "CNAME", name = "tech.kaianolevine.com", content = "website-astro-software.pages.dev", proxied = true, ttl = 1, priority = null }
     "wcs.kaianolevine.com CNAME"                   = { zone = "kaianolevine.com", type = "CNAME", name = "wcs.kaianolevine.com", content = "website-astro-wcs.pages.dev", proxied = true, ttl = 1, priority = null }
-    "www.kaianolevine.com CNAME"                   = { zone = "kaianolevine.com", type = "CNAME", name = "www.kaianolevine.com", content = "kaiano-all-website.pages.dev", proxied = true, ttl = 1, priority = null }
+    "www.kaianolevine.com CNAME"                   = { zone = "kaianolevine.com", type = "CNAME", name = "www.kaianolevine.com", content = "website-astro-landing.pages.dev", proxied = true, ttl = 1, priority = null }
 
     # kwalla.dance
     "kwalla.dance CNAME"     = { zone = "kwalla.dance", type = "CNAME", name = "kwalla.dance", content = "kwalla-dance.pages.dev", proxied = true, ttl = 1, priority = null }
