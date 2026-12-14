@@ -372,16 +372,21 @@ locals {
     variables = {
       AWS_REGION = "prd.AWS_REGION"
       # The reviewer's spending caps in USD: per review, per chat or command
-      # run, and per calendar month. Settings, unmasked in the vault so they
-      # sync as variables.
+      # run, per monthly harvest, and per calendar month. Settings, unmasked
+      # in the vault so they sync as variables.
       REVIEW_BUDGET_MONTHLY_USD     = "prd.REVIEW_BUDGET_MONTHLY_USD"
       REVIEW_BUDGET_PER_COMMAND_USD = "prd.REVIEW_BUDGET_PER_COMMAND_USD"
+      REVIEW_BUDGET_PER_HARVEST_USD = "prd.REVIEW_BUDGET_PER_HARVEST_USD"
       REVIEW_BUDGET_PER_REVIEW_USD  = "prd.REVIEW_BUDGET_PER_REVIEW_USD"
-      # The reviewer's models, {"promote": model, "agent": model}, and their
-      # prices, {model: {input, output, cache_write, cache_read}} in USD per
-      # million tokens: settings, so no model name or price is in code.
+      # The reviewer's models, {"promote": model, "agent": model, "command":
+      # model}, and their prices, {model: {input, output, cache_write,
+      # cache_read}} in USD per million tokens: settings, so no model name or
+      # price is in code.
       REVIEW_MODELS       = "prd.REVIEW_MODELS"
       REVIEW_MODEL_PRICES = "prd.REVIEW_MODEL_PRICES"
+      # The one GitHub login whose /reviewer comments run the reviewer's chat
+      # and commands.
+      REVIEW_OWNER_LOGIN = "prd.REVIEW_OWNER_LOGIN"
     }
   }
 
