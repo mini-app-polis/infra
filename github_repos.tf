@@ -23,6 +23,13 @@ locals {
   # The promote GitHub App (mini-app-polis-promote), by its numeric App ID.
   promote_app_id = 5111724
 
+  # The apply's own App (mini-app-polis-infra-write), by its numeric App ID.
+  # It bypasses pipeline-main so the first commit of a repository it
+  # creates with auto_init can land: an empty repository has no pipeline to
+  # satisfy the ruleset's required workflow. It gives nothing away, since
+  # the App's organisation Administration write can edit the ruleset itself.
+  infra_write_app_id = 5598882
+
   github_repos = {
     # The pipeline's own repository: changes land on dev like the rest of
     # the fleet, and main takes them by pull request with its CI passing;

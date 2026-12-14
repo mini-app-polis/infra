@@ -110,3 +110,21 @@ run "all_holds_every_repository" {
     error_message = "on_pipeline: all holds every repository."
   }
 }
+
+run "every_bypass_app_is_a_bypass_actor" {
+  command = plan
+
+  module {
+    source = "./modules/pipeline-ruleset"
+  }
+
+  variables {
+    pipeline_settings = "current_major: 4\non_pipeline: all\n"
+    bypass_app_ids    = [456, 789]
+  }
+
+  assert {
+    condition     = [for a in github_organization_ruleset.this[0].bypass_actors : a.actor_id] == tolist([456, 789]) && alltrue([for a in github_organization_ruleset.this[0].bypass_actors : a.actor_type == "Integration" && a.bypass_mode == "always"])
+    error_message = "Each App in bypass_app_ids (the promote App, and the apply's own for a new repository's first commit) bypasses the ruleset."
+  }
+}
