@@ -377,6 +377,11 @@ locals {
       REVIEW_BUDGET_MONTHLY_USD     = "prd.REVIEW_BUDGET_MONTHLY_USD"
       REVIEW_BUDGET_PER_COMMAND_USD = "prd.REVIEW_BUDGET_PER_COMMAND_USD"
       REVIEW_BUDGET_PER_REVIEW_USD  = "prd.REVIEW_BUDGET_PER_REVIEW_USD"
+      # The reviewer's models, {"promote": model, "agent": model}, and their
+      # prices, {model: {input, output, cache_write, cache_read}} in USD per
+      # million tokens: settings, so no model name or price is in code.
+      REVIEW_MODELS       = "prd.REVIEW_MODELS"
+      REVIEW_MODEL_PRICES = "prd.REVIEW_MODEL_PRICES"
     }
   }
 
