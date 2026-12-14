@@ -261,6 +261,20 @@ locals {
         variables   = {}
         literals    = {}
       }
+      "website-astro-landing" = {
+        repo        = "website-astro-landing"
+        environment = null
+        # CLOUDFLARE_PAGES_API_TOKEN: the pipeline's deploy uploads the site
+        # with it.
+        secrets = { CLOUDFLARE_PAGES_API_TOKEN = "prd.CLOUDFLARE_PAGES_API_TOKEN" }
+        # The page reads no build-time values.
+        variables = {}
+        literals = merge(
+          try({ SITE_URL_DEVELOPMENT = local.pages_dev_urls["website-astro-landing"] }, {}),
+          try({ SITE_URL_PRODUCTION = local.pages_production_urls["website-astro-landing"] }, {}),
+          local.pages_account,
+        )
+      }
       "website-astro-software" = {
         repo        = "website-astro-software"
         environment = null

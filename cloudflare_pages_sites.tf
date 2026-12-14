@@ -150,6 +150,16 @@ locals {
         PUBLIC_SITE_URL         = "https://kwalla.dance"
       }
     }
+    "website-astro-landing" = {
+      repo_name           = "website-astro-landing"
+      repo_id             = "1496794615"
+      build_command       = "npm run build"
+      compatibility_date  = "2026-12-14"
+      compatibility_flags = []
+      # Deployed by the canonical pipeline. The page reads no build values.
+      production_env = {}
+      preview_env    = {}
+    }
   }
 }
 
