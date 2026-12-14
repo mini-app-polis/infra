@@ -7,8 +7,9 @@
 # (infra's `production`) are an environment of their own, `ci-<name>`.
 #
 # What the whole organisation reads (CI_VALIDATOR_API_KEY, the promote and
-# agent GitHub Apps, AWS_REGION) is the github-org project's `ci` config,
-# synced to organisation secrets and variables visible to every repository:
+# agent GitHub Apps, the pull request reviewer and its caps, AWS_REGION) is
+# the github-org project's `ci` config, synced to organisation secrets and
+# variables visible to every repository:
 # the organisation's repositories are public, so "private" would reach none.
 #
 # A reference takes its visibility from the secret it points at, so a
@@ -260,6 +261,20 @@ locals {
         variables   = {}
         literals    = {}
       }
+      "website-astro-landing" = {
+        repo        = "website-astro-landing"
+        environment = null
+        # CLOUDFLARE_PAGES_API_TOKEN: the pipeline's deploy uploads the site
+        # with it.
+        secrets = { CLOUDFLARE_PAGES_API_TOKEN = "prd.CLOUDFLARE_PAGES_API_TOKEN" }
+        # The page reads no build-time values.
+        variables = {}
+        literals = merge(
+          try({ SITE_URL_DEVELOPMENT = local.pages_dev_urls["website-astro-landing"] }, {}),
+          try({ SITE_URL_PRODUCTION = local.pages_production_urls["website-astro-landing"] }, {}),
+          local.pages_account,
+        )
+      }
       "website-astro-software" = {
         repo        = "website-astro-software"
         environment = null
@@ -345,9 +360,21 @@ locals {
       DISCORD_WEBHOOK_URL_ERRORS = "prd.DISCORD_WEBHOOK_URL_ERRORS"
       PROMOTE_APP_CLIENT_ID      = "prd.PROMOTE_APP_CLIENT_ID"
       PROMOTE_APP_PRIVATE_KEY    = "prd.PROMOTE_APP_PRIVATE_KEY"
+      # The pull request reviewer's model key (its own Anthropic workspace)
+      # and its key to the API, read by the reviewer workflow in .github.
+      REVIEWER_ANTHROPIC_API_KEY = "prd.REVIEWER_ANTHROPIC_API_KEY"
+      REVIEWER_API_KEY           = "prd.REVIEWER_API_KEY"
       TASK_AGENT_API_KEY         = "prd.TASK_AGENT_API_KEY"
     }
-    variables = { AWS_REGION = "prd.AWS_REGION" }
+    variables = {
+      AWS_REGION = "prd.AWS_REGION"
+      # The reviewer's spending caps in USD: per review, per chat or command
+      # run, and per calendar month. Settings, unmasked in the vault so they
+      # sync as variables.
+      REVIEW_BUDGET_MONTHLY_USD     = "prd.REVIEW_BUDGET_MONTHLY_USD"
+      REVIEW_BUDGET_PER_COMMAND_USD = "prd.REVIEW_BUDGET_PER_COMMAND_USD"
+      REVIEW_BUDGET_PER_REVIEW_USD  = "prd.REVIEW_BUDGET_PER_REVIEW_USD"
+    }
   }
 
   # Workflow runs started by Dependabot see the organisation's Dependabot
