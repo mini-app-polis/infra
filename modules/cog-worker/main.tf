@@ -16,13 +16,25 @@ locals {
   # same names (api-kaianolevine-com job_queue.queue_name).
   queue_suffix = var.fifo ? ".fifo" : ""
 
-  # The worker's own Doppler project is named for its repository. Its prd
-  # config holds each parameter under the name the code reads, as a
-  # reference to the vault value the module block names, and syncs to a
-  # prefix of its own (README.md, "Doppler layout").
+  # The worker's own Doppler project is named for its repository. Its
+  # config for the deployment (prd, or dev for a development block) holds
+  # each parameter under the name the code reads, as a reference to the
+  # vault value the module block names, and syncs to a prefix of its own
+  # (README.md, "Doppler layout").
   doppler_project = element(split("/", var.github_repo), 1)
 
-  ssm_prefix = "/mini-app-polis/${local.doppler_project}/prd/"
+  # production reads the prd config, development the dev config.
+  production = var.deployment == "production"
+  ssm_prefix = "/mini-app-polis/${local.doppler_project}/${local.production ? "prd" : "dev"}/"
+
+  # Outside production the fleet's code reads the API's URL suffixed
+  # (mini_app_polis.environment.env_var).
+  api_base_url_variable = local.production ? "KAIANO_API_BASE_URL" : "KAIANO_API_BASE_URL_DEV"
+
+  # The branch the canonical pipeline deploys this function from, and the
+  # GitHub environment its deploy stage runs in.
+  deploy_branch      = local.production ? "main" : "dev"
+  deploy_environment = var.deployment
 
   ssm_parameters          = { for name in keys(var.ssm_parameters) : name => name }
   ssm_optional_parameters = { for name in keys(var.ssm_optional_parameters) : name => name }
@@ -261,8 +273,8 @@ resource "aws_lambda_function" "worker" {
   environment {
     variables = merge(
       {
-        ENVIRONMENT         = "production"
-        KAIANO_API_BASE_URL = var.api_base_url
+        ENVIRONMENT                   = var.deployment
+        (local.api_base_url_variable) = var.api_base_url
       },
       var.environment,
       # Its own queue, for a cog that queues jobs for itself. The queue
@@ -329,12 +341,13 @@ data "aws_iam_policy_document" "deploy_assume" {
     }
 
     # Without this, any repository on GitHub could assume the role. Two
-    # subjects, both of main: the canonical pipeline's deploy stage runs in
-    # the repository's `production` environment, whose only deployment
-    # branch is main, and its verify stage, which reads the function, runs
-    # on main outside any environment (as a cog's own release and deploy
-    # jobs did before it moved onto the pipeline). A pull request or another
-    # branch in the cog's repository cannot push code to the production
+    # subjects, both of the deployment's branch (main for production, dev
+    # for development): the canonical pipeline's deploy stage runs in the
+    # repository's environment of the same name, whose only deployment
+    # branch is that one, and its verify stage, which reads the function,
+    # runs on the branch outside any environment (as a cog's own release and
+    # deploy jobs did before it moved onto the pipeline). A pull request or
+    # another branch in the cog's repository cannot push code to the
     # function.
     #
     # Only the immutable subject is trusted:
@@ -345,8 +358,8 @@ data "aws_iam_policy_document" "deploy_assume" {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
       values = [
-        "${local.github_subject}:environment:production",
-        "${local.github_subject}:ref:refs/heads/main",
+        "${local.github_subject}:environment:${local.deploy_environment}",
+        "${local.github_subject}:ref:refs/heads/${local.deploy_branch}",
       ]
     }
   }

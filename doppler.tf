@@ -13,8 +13,10 @@
 # The vault, mini-app-polis-secrets and mini-app-polis-settings, is shared,
 # so a value that differs per worker carries the worker in its name there
 # (MUSIC_HISTORY_COG_API_KEY), so one name never means two things
-# (ecosystem-standards CD-011). The dev configs are not synced to AWS: local
-# runs use them through `doppler run`.
+# (ecosystem-standards CD-011). A dev config is synced to AWS only for a
+# worker with a development function (outputs.tf development_cogs), to
+# /mini-app-polis/<repository>/dev/; the rest serve local runs through
+# `doppler run`.
 
 locals {
   # Everything the fleet's workers read lives under this prefix, but for

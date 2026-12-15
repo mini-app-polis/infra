@@ -22,6 +22,12 @@ variable "deejaytools_api_base_url" {
   default     = "https://api.deejaytools.com"
 }
 
+variable "deejaytools_api_dev_base_url" {
+  description = "api-deejaytools in development (api-dev), which deejaytools-worker-cog's development function calls back to."
+  type        = string
+  default     = "https://api-dev.deejaytools.com"
+}
+
 variable "budget_limit_usd" {
   description = "Monthly budget. Set low on purpose — this should never fire."
   type        = number

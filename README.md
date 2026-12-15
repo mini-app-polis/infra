@@ -133,6 +133,7 @@ Which repository deploys which function:
 | `deejay-library` | music-catalog-cog | `AWS_LIBRARY_DEPLOY_ROLE_ARN`, `AWS_LIBRARY_FUNCTION_NAME` |
 | `deejay-intake` | music-catalog-cog | `AWS_INTAKE_DEPLOY_ROLE_ARN`, `AWS_INTAKE_FUNCTION_NAME` |
 | `deejaytools-worker` | deejaytools-worker-cog | `AWS_DEPLOY_ROLE_ARN`, `AWS_FUNCTION_NAME` |
+| `deejaytools-worker-dev` (development) | deejaytools-worker-cog, from dev | `AWS_DEPLOY_ROLE_ARN_DEVELOPMENT`, `AWS_FUNCTION_NAME_DEVELOPMENT` |
 | every other cog | the cog's own repository | `AWS_DEPLOY_ROLE_ARN`, `AWS_FUNCTION_NAME` |
 
 music-catalog-cog's three functions and music-history-cog's one kept
@@ -141,6 +142,15 @@ names did not change when they moved (ecosystem-standards ADR-0020); each
 reads its new repository's Doppler project. deejay-cog deploys nothing and
 is archived: its repository stays in `github_repos.tf` with `archived = true`,
 and its Doppler project is gone.
+
+A cog may also have a development function: a second block of
+`modules/cog-worker` with `deployment = "development"` and a name of its own
+(`module.deejaytools_worker_dev`). It is deployed from the repository's dev
+branch (the pipeline's `lambda-function-name-development`), reads the
+repository's Doppler `dev` config from `/mini-app-polis/<repository>/dev/`,
+and calls back to the development API as `KAIANO_API_BASE_URL_DEV`. The
+root's `development_cogs` output lists them, for the dev syncs and the
+`_DEVELOPMENT` deploy variables in `doppler/`.
 
 ## Lambda layers
 
@@ -253,7 +263,8 @@ The Lambda workers and this root have projects that sync to Parameter
 Store. Each one's `prd` syncs to `/mini-app-polis/<repository>/prd/`; a
 worker's `dev` holds the same references into the vault's `dev`, plus
 any its local runs alone read (`local.worker_local_extras` in
-`doppler/main.tf`). This root's own project, `infra`, holds the alert
+`doppler/main.tf`), and syncs to `/mini-app-polis/<repository>/dev/` only
+for a worker with a development function. This root's own project, `infra`, holds the alert
 address `account.tf` reads.
 
 Every Lambda worker and Railway service also gets `SETTINGS_ALLOWLIST`: the

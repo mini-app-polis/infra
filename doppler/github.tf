@@ -38,10 +38,18 @@ locals {
   worker_deploy_variables = merge(
     { for repo in keys(local.cogs_without_function) : repo => {} },
     {
-      for name, cog in local.root.cogs : lookup(local.function_repositories, name, "${name}-cog") => {
-        AWS_DEPLOY_ROLE_ARN = cog.AWS_DEPLOY_ROLE_ARN
-        AWS_FUNCTION_NAME   = cog.AWS_FUNCTION_NAME
-      }
+      for name, cog in local.root.cogs : lookup(local.function_repositories, name, "${name}-cog") => merge(
+        {
+          AWS_DEPLOY_ROLE_ARN = cog.AWS_DEPLOY_ROLE_ARN
+          AWS_FUNCTION_NAME   = cog.AWS_FUNCTION_NAME
+        },
+        # And its development function's, where it has one: what the
+        # pipeline's dev deploy reads.
+        {
+          for variable, value in lookup(local.root.development_cogs, name, {}) : variable => value
+          if contains(["AWS_DEPLOY_ROLE_ARN_DEVELOPMENT", "AWS_FUNCTION_NAME_DEVELOPMENT"], variable)
+        },
+      )
     },
     {
       "watcher-cog" = {

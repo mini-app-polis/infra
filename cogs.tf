@@ -471,15 +471,58 @@ module "deejaytools_worker" {
   # GOOGLE_DRIVE_PARENT_FOLDER_ID is the deejaytools Drive root, the vault
   # value api-deejaytools reads: the folder sweep lists its event folders, and
   # a production trash moves a file under its _deprecated folder.
-  ssm_parameters = {
+  ssm_parameters          = local.deejaytools_worker_ssm_parameters
+  ssm_optional_parameters = local.deejaytools_worker_ssm_optional_parameters
+}
+
+locals {
+  deejaytools_worker_ssm_parameters = {
     DEEJAYTOOLS_WORKER_COG_API_KEY = "DEEJAYTOOLS_WORKER_COG_API_KEY"
     GOOGLE_CREDENTIALS_JSON        = "GOOGLE_CREDENTIALS_JSON"
     GOOGLE_DRIVE_PARENT_FOLDER_ID  = "GOOGLE_DRIVE_PARENT_FOLDER_ID"
   }
-  ssm_optional_parameters = {
+  deejaytools_worker_ssm_optional_parameters = {
     LOGGING_LEVEL   = "LOGGING_LEVEL"
     SENTRY_DSN_COGS = "SENTRY_DSN_COGS"
   }
+}
+
+# The same worker for development: api-dev's song builds and Drive jobs,
+# so dev uploads are built and the live contract and e2e suites run end to
+# end. Deployed from deejaytools-worker-cog's dev branch; reads that
+# repository's Doppler dev config (dev's Drive root and dev's key for
+# api-dev), and calls back to api-dev. api-deejaytools in development
+# sends to its queue, deejaytools-worker-dev-jobs.fifo, which the producer
+# key's `*-jobs` grant covers as it covers production's. Sized and
+# serialised as production's, so the two behave alike; idle, it costs
+# nothing.
+module "deejaytools_worker_dev" {
+  source = "./modules/cog-worker"
+
+  create_repository    = false
+  github_repository_id = module.github_repo["deejaytools-worker-cog"].repo_id
+
+  name                     = "deejaytools-worker-dev"
+  deployment               = "development"
+  github_repo              = "mini-app-polis/deejaytools-worker-cog"
+  github_oidc_provider_arn = aws_iam_openid_connect_provider.github.arn
+  alert_email              = local.alert_email
+  api_base_url             = var.deejaytools_api_dev_base_url
+  non_settings_names       = local.non_settings_names
+
+  handler      = "deejaytools_worker_cog.worker.lambda_handler"
+  architecture = "x86_64"
+  layers       = [aws_lambda_layer_version.ffmpeg.arn]
+
+  timeout_seconds = 900
+  memory_mb       = 3008
+
+  fifo                 = true
+  reserved_concurrency = 1
+  max_receive_count    = 3
+
+  ssm_parameters          = local.deejaytools_worker_ssm_parameters
+  ssm_optional_parameters = local.deejaytools_worker_ssm_optional_parameters
 }
 
 module "transcription" {

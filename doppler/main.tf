@@ -121,7 +121,8 @@ resource "doppler_project" "consumer" {
 
 # A project made through the API has no environments, so no configs. Each
 # environment's root config is named for its slug: prd syncs to AWS, dev is
-# for local runs.
+# for local runs, and also syncs to AWS for a worker with a development
+# function (consumer_dev).
 resource "doppler_environment" "consumer" {
   for_each = {
     for pair in setproduct(keys(doppler_project.consumer), keys(local.environments)) :
@@ -147,6 +148,24 @@ resource "doppler_secrets_sync_aws_parameter_store" "consumer" {
 
   region        = "us-east-1"
   path          = "/mini-app-polis/${each.value.name}/prd/"
+  secure_string = true
+
+  delete_behavior = "delete_from_target"
+}
+
+# dev to the project's own dev prefix, for a worker with a development
+# function (the root's development_cogs): that function loads its
+# parameters from /mini-app-polis/<project>/dev/. Every other dev config
+# stays for local runs only.
+resource "doppler_secrets_sync_aws_parameter_store" "consumer_dev" {
+  for_each = toset([for cog in local.root.development_cogs : cog.doppler_project])
+
+  integration = local.parameter_store_connection
+  project     = doppler_project.consumer[each.key].name
+  config      = doppler_environment.consumer["${each.key}/dev"].slug
+
+  region        = "us-east-1"
+  path          = "/mini-app-polis/${each.key}/dev/"
   secure_string = true
 
   delete_behavior = "delete_from_target"
