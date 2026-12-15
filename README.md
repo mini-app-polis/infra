@@ -138,9 +138,9 @@ Which repository deploys which function:
 music-catalog-cog's three functions and music-history-cog's one kept
 deejay-cog's function names, so their queues, alarms and the API's queue
 names did not change when they moved (ecosystem-standards ADR-0020); each
-reads its new repository's Doppler project. deejay-cog deploys nothing now:
-its repository is back in `github_repos.tf` and its Doppler project in
-`doppler/main.tf`'s `cogs_without_function` until it is archived.
+reads its new repository's Doppler project. deejay-cog deploys nothing and
+is archived: its repository stays in `github_repos.tf` with `archived = true`,
+and its Doppler project is gone.
 
 ## Lambda layers
 

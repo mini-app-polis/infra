@@ -1,7 +1,7 @@
 # Which repository's GitHub sync carries each Lambda function's deploy
 # variables: music-catalog-cog's three functions (fingerprint, library,
 # intake) deploy from music-catalog-cog, the deejay function from
-# music-history-cog, and deejay-cog keeps its sync but deploys nothing.
+# music-history-cog, and archived deejay-cog has no project or sync.
 # Planned against a mocked provider and the root's outputs stubbed, so it
 # reads nothing from Doppler or S3:
 #
@@ -91,8 +91,8 @@ run "deejay_function_deploys_from_music_history_cog" {
   }
 
   assert {
-    condition     = contains(keys(doppler_secrets_sync_github_actions.repository), "deejay-cog") && doppler_secrets_sync_aws_parameter_store.consumer["deejay-cog"].path == "/mini-app-polis/deejay-cog/prd/"
-    error_message = "deejay-cog's project and syncs are kept until it is archived."
+    condition     = !contains(keys(doppler_project.consumer), "deejay-cog") && !contains(keys(doppler_secrets_sync_github_actions.repository), "deejay-cog") && !contains(keys(doppler_secrets_sync_aws_parameter_store.consumer), "deejay-cog")
+    error_message = "deejay-cog is archived: its Doppler project and syncs are gone."
   }
 
   assert {
