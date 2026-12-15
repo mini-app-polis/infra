@@ -59,8 +59,8 @@ locals {
     "db-ops"               = {}
     # A cog's repository whose last function moved to music-history-cog
     # (ecosystem-standards ADR-0020): held here again, as it was before its
-    # function's block took it, until it is archived.
-    "deejay-cog"      = { default_workflow_permissions = "read" }
+    # function's block took it, and archived.
+    "deejay-cog"      = { default_workflow_permissions = "read", archived = true }
     "deejaytools-com" = {}
     # A cog's repository declared before any function deployed from it
     # (ecosystem-standards ADR-0020), and still held here: its function's
@@ -91,6 +91,7 @@ module "github_repo" {
 
   name                         = each.key
   visibility                   = lookup(each.value, "visibility", "public")
+  archived                     = lookup(each.value, "archived", false)
   auto_init                    = lookup(each.value, "auto_init", false)
   dev_branch                   = lookup(each.value, "dev_branch", true)
   has_wiki                     = lookup(each.value, "has_wiki", false)
