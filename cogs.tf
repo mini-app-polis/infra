@@ -117,11 +117,7 @@ module "deejay" {
   # Reads music-history-cog's Doppler project, named for its repository
   # (README.md, "Doppler layout"), under deejay-cog's names but for the API
   # key; the names below say which vault value each one references.
-  # DEEJAY_COG_API_KEY stays beside music-history-cog's own key only for
-  # deejay-cog's code, which runs here until music-history-cog's first
-  # deploy replaces it; it goes when deejay-cog is archived.
   ssm_parameters = {
-    DEEJAY_COG_API_KEY        = "DEEJAY_COG_API_KEY"
     GOOGLE_CREDENTIALS_JSON   = "GOOGLE_CREDENTIALS_JSON"
     MUSIC_HISTORY_COG_API_KEY = "MUSIC_HISTORY_COG_API_KEY"
   }
@@ -214,12 +210,8 @@ module "deejay_fingerprint" {
 
   # Reads music-catalog-cog's Doppler project, named for its repository,
   # under deejay-cog's names but for the API key.
-  # DEEJAY_COG_API_KEY stays beside music-catalog-cog's own key only for
-  # deejay-cog's code, which runs here until music-catalog-cog's first
-  # deploy replaces it; it goes when deejay-cog is archived.
   ssm_parameters = {
     ACOUSTID_API_KEY          = "ACOUSTID_API_KEY"
-    DEEJAY_COG_API_KEY        = "DEEJAY_COG_API_KEY"
     GOOGLE_CREDENTIALS_JSON   = "GOOGLE_CREDENTIALS_JSON"
     MUSIC_CATALOG_COG_API_KEY = "MUSIC_CATALOG_COG_API_KEY"
   }
@@ -299,11 +291,7 @@ module "deejay_library" {
   # Reads music-catalog-cog's Doppler project, named for its repository,
   # under deejay-cog's names but for the API key: the library steps share
   # the music flows' folders, run records and Spotify client.
-  # DEEJAY_COG_API_KEY stays beside music-catalog-cog's own key only for
-  # deejay-cog's code, which runs here until music-catalog-cog's first
-  # deploy replaces it; it goes when deejay-cog is archived.
   ssm_parameters = {
-    DEEJAY_COG_API_KEY        = "DEEJAY_COG_API_KEY"
     GOOGLE_CREDENTIALS_JSON   = "GOOGLE_CREDENTIALS_JSON"
     MUSIC_CATALOG_COG_API_KEY = "MUSIC_CATALOG_COG_API_KEY"
   }
@@ -392,11 +380,7 @@ module "deejay_intake" {
 
   # Reads music-catalog-cog's Doppler project, named for its repository,
   # under deejay-cog's names but for the API key.
-  # DEEJAY_COG_API_KEY stays beside music-catalog-cog's own key only for
-  # deejay-cog's code, which runs here until music-catalog-cog's first
-  # deploy replaces it; it goes when deejay-cog is archived.
   ssm_parameters = {
-    DEEJAY_COG_API_KEY        = "DEEJAY_COG_API_KEY"
     GOOGLE_CREDENTIALS_JSON   = "GOOGLE_CREDENTIALS_JSON"
     MUSIC_CATALOG_COG_API_KEY = "MUSIC_CATALOG_COG_API_KEY"
   }

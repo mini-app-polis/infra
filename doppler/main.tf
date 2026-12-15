@@ -30,11 +30,8 @@ locals {
   # (ecosystem-standards ADR-0020): its project, configs and syncs are kept,
   # holding only its machine key. Once a function deploys from it, the
   # root's outputs name its project, and their names take its place here.
-  # deejay-cog's function moved to music-history-cog; its project stays
-  # until deejay-cog is archived.
-  cogs_without_function = {
-    "deejay-cog" = { DEEJAY_COG_API_KEY = "DEEJAY_COG_API_KEY" }
-  }
+  # An archived repository's project goes with it.
+  cogs_without_function = {}
 
   # The Lambda workers, from the root's outputs: each worker's project and
   # the vault name behind each name its code reads.
