@@ -41,8 +41,26 @@ variable "alert_email" {
 }
 
 variable "api_base_url" {
-  description = "api-kaianolevine-com, which every worker calls back to."
+  description = "api-kaianolevine-com, which every worker calls back to: the API of this block's deployment."
   type        = string
+}
+
+variable "deployment" {
+  description = <<-DESC
+    Which environment this block's function serves: "production", deployed
+    from main, or "development", deployed from dev. A development block is a
+    second copy of a cog's worker, with its own name: it reads its
+    repository's Doppler dev config (synced to
+    /mini-app-polis/<repository>/dev/), calls back to api_base_url as
+    KAIANO_API_BASE_URL_DEV, and its deploy role trusts the dev branch.
+  DESC
+  type        = string
+  default     = "production"
+
+  validation {
+    condition     = contains(["production", "development"], var.deployment)
+    error_message = "deployment is production or development."
+  }
 }
 
 # ── The function ─────────────────────────────────────────────────────────
@@ -110,9 +128,10 @@ variable "environment" {
 variable "ssm_parameters" {
   description = <<-DESC
     Environment variable name → the name of its value in the vault
-    (mini-app-polis-secrets or mini-app-polis-settings, prd). The worker's own Doppler config holds a
-    reference to that value under the environment variable's name, synced to
-    /mini-app-polis/<repository>/prd/. The worker loads these at cold start
+    (mini-app-polis-secrets or mini-app-polis-settings). The worker's own
+    Doppler config for its deployment (prd or dev) holds a reference to that
+    value under the environment variable's name, synced to
+    /mini-app-polis/<repository>/<config>/. The worker loads these at cold start
     (mini_app_polis.ssm_secrets) and its role may read these and nothing
     else. A missing one fails the cold start.
   DESC

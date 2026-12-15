@@ -27,6 +27,23 @@ output "cogs" {
   }
 }
 
+output "development_cogs" {
+  description = "Per cog with a development function: the repository variables its development deploy reads, where to look when a job dead-letters, and its Doppler project, whose dev config syncs to Parameter Store (doppler/main.tf)."
+  value = {
+    for name, m in {
+      "deejaytools-worker" = module.deejaytools_worker_dev
+    } :
+    name => {
+      AWS_DEPLOY_ROLE_ARN_DEVELOPMENT = m.deploy_role_arn
+      AWS_FUNCTION_NAME_DEVELOPMENT   = m.function_name
+      doppler_project                 = m.doppler_project
+      queue_url                       = m.queue_url
+      dlq_url                         = m.dlq_url
+      alerts_topic_arn                = m.alerts_topic_arn
+    }
+  }
+}
+
 output "deejay_fingerprint" {
   description = "music-catalog-cog's fingerprint function: the repository variables its deploy step reads, and where to look when a job dead-letters."
   value = {
