@@ -120,6 +120,14 @@ locals {
     "SENTRY_DSN_APIS",
     "TICK_SECRET",
     "TICK_SECRET_PREVIOUS",
+    # Which job types deejaytools-worker-cog runs instead of the scheduler
+    # (ecosystem-standards ADR-0020); empty or false keeps a type in the API.
+    "WORKER_AUDIO_CHECKS",
+    "WORKER_DRIVE_JOBS",
+    "WORKER_FOLDER_SWEEP",
+    "WORKER_SONG_BUILDS",
+    "WORKER_SONG_LENGTHS",
+    "WORKER_WAVEFORMS",
   ]
 
   db_ops_common = [
