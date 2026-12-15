@@ -57,7 +57,11 @@ locals {
     "api-kaianolevine-com" = { default_workflow_permissions = "read" }
     "common-python-utils"  = {}
     "db-ops"               = {}
-    "deejaytools-com"      = {}
+    # A cog's repository whose last function moved to music-history-cog
+    # (ecosystem-standards ADR-0020): held here again, as it was before its
+    # function's block took it, until it is archived.
+    "deejay-cog"      = { default_workflow_permissions = "read" }
+    "deejaytools-com" = {}
     # A cog's repository declared before any function deployed from it
     # (ecosystem-standards ADR-0020), and still held here: its function's
     # block (cogs.tf, module.deejaytools_worker) names it by id.
@@ -69,9 +73,8 @@ locals {
     # deejay-cog's successors (ecosystem-standards ADR-0020), declared before
     # any function deployed from them, and still held here. music-catalog-cog's
     # functions (cogs.tf, module.deejay_fingerprint, module.deejay_library,
-    # module.deejay_intake) name it by id. music-history-cog has none yet:
-    # its Doppler project and syncs are doppler/main.tf's
-    # cogs_without_function.
+    # module.deejay_intake) name it by id, and music-history-cog's
+    # (module.deejay) names it.
     "music-catalog-cog"      = { default_workflow_permissions = "read", auto_init = true }
     "music-history-cog"      = { default_workflow_permissions = "read", auto_init = true }
     "wcs-wiki"               = { visibility = "private", dev_branch = false, protect_main = false, production_environment = false }
@@ -108,11 +111,6 @@ module "github_repo" {
 # were declared here first.
 
 moved {
-  from = module.github_repo["deejay-cog"]
-  to   = module.deejay.module.repository[0]
-}
-
-moved {
   from = module.github_repo["evaluator-cog"]
   to   = module.evaluator.module.repository[0]
 }
@@ -147,4 +145,11 @@ moved {
 moved {
   from = module.github_repo["wiki-curator-cog"]
   to   = module.wiki_curator.module.repository[0]
+}
+
+# deejay-cog's repository went back here when its function moved to
+# music-history-cog (ecosystem-standards ADR-0020): kept, not replaced.
+moved {
+  from = module.deejay.module.repository[0]
+  to   = module.github_repo["deejay-cog"]
 }

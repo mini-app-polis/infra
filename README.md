@@ -128,17 +128,19 @@ Which repository deploys which function:
 
 | Function (`cogs.tf`) | Deployed by | Deploy variables |
 | --- | --- | --- |
-| `deejay` | deejay-cog | `AWS_DEPLOY_ROLE_ARN`, `AWS_FUNCTION_NAME` |
+| `deejay` | music-history-cog | `AWS_DEPLOY_ROLE_ARN`, `AWS_FUNCTION_NAME` |
 | `deejay-fingerprint` | music-catalog-cog | `AWS_FINGERPRINT_DEPLOY_ROLE_ARN`, `AWS_FINGERPRINT_FUNCTION_NAME` |
 | `deejay-library` | music-catalog-cog | `AWS_LIBRARY_DEPLOY_ROLE_ARN`, `AWS_LIBRARY_FUNCTION_NAME` |
 | `deejay-intake` | music-catalog-cog | `AWS_INTAKE_DEPLOY_ROLE_ARN`, `AWS_INTAKE_FUNCTION_NAME` |
 | `deejaytools-worker` | deejaytools-worker-cog | `AWS_DEPLOY_ROLE_ARN`, `AWS_FUNCTION_NAME` |
 | every other cog | the cog's own repository | `AWS_DEPLOY_ROLE_ARN`, `AWS_FUNCTION_NAME` |
 
-music-catalog-cog's three functions kept deejay-cog's function names, so
-their queues, alarms and the API's queue names did not change when they
-moved (ecosystem-standards ADR-0020); each reads music-catalog-cog's Doppler
-project.
+music-catalog-cog's three functions and music-history-cog's one kept
+deejay-cog's function names, so their queues, alarms and the API's queue
+names did not change when they moved (ecosystem-standards ADR-0020); each
+reads its new repository's Doppler project. deejay-cog deploys nothing now:
+its repository is back in `github_repos.tf` and its Doppler project in
+`doppler/main.tf`'s `cogs_without_function` until it is archived.
 
 ## Lambda layers
 

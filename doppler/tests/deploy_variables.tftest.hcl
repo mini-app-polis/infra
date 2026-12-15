@@ -1,8 +1,9 @@
 # Which repository's GitHub sync carries each Lambda function's deploy
 # variables: music-catalog-cog's three functions (fingerprint, library,
-# intake) deploy from music-catalog-cog, and deejay-cog keeps only its own
-# worker's. Planned against a mocked provider and the root's outputs
-# stubbed, so it reads nothing from Doppler or S3:
+# intake) deploy from music-catalog-cog, the deejay function from
+# music-history-cog, and deejay-cog keeps its sync but deploys nothing.
+# Planned against a mocked provider and the root's outputs stubbed, so it
+# reads nothing from Doppler or S3:
 #
 #   terraform -chdir=doppler init -backend=false && terraform -chdir=doppler test
 
@@ -13,8 +14,8 @@ override_data {
   values = {
     outputs = {
       doppler_consumers = {
-        "deejay-cog"        = { DEEJAY_COG_API_KEY = "DEEJAY_COG_API_KEY" }
         "music-catalog-cog" = { MUSIC_CATALOG_COG_API_KEY = "MUSIC_CATALOG_COG_API_KEY" }
+        "music-history-cog" = { MUSIC_HISTORY_COG_API_KEY = "MUSIC_HISTORY_COG_API_KEY" }
       }
       cogs = {
         deejay = {
@@ -66,11 +67,6 @@ run "music_catalog_functions_deploy_from_music_catalog_cog" {
   }
 
   assert {
-    condition     = doppler_secret.github["deejay-cog/AWS_FUNCTION_NAME"].value == "deejay-worker"
-    error_message = "deejay-cog's sync lost its own worker's deploy variables."
-  }
-
-  assert {
     condition     = !contains(keys(doppler_secret.github), "music-catalog-cog/AWS_DEPLOY_ROLE_ARN")
     error_message = "music-catalog-cog has no function by its own name, so no AWS_DEPLOY_ROLE_ARN."
   }
@@ -78,5 +74,29 @@ run "music_catalog_functions_deploy_from_music_catalog_cog" {
   assert {
     condition     = doppler_secrets_sync_aws_parameter_store.consumer["music-catalog-cog"].path == "/mini-app-polis/music-catalog-cog/prd/"
     error_message = "music-catalog-cog's project does not sync to its own Parameter Store prefix, where its functions read."
+  }
+}
+
+run "deejay_function_deploys_from_music_history_cog" {
+  command = plan
+
+  assert {
+    condition     = doppler_secret.github["music-history-cog/AWS_FUNCTION_NAME"].value == "deejay-worker" && doppler_secret.github["music-history-cog/AWS_DEPLOY_ROLE_ARN"].value == "arn:aws:iam::123456789012:role/deejay-ci-deploy" && doppler_secret.github["music-history-cog/AWS_DEPLOY_ROLE_ARN"].project == "music-history-cog"
+    error_message = "music-history-cog's sync lacks the deejay function's deploy variables, in its own project."
+  }
+
+  assert {
+    condition     = length([for key in keys(doppler_secret.github) : key if startswith(key, "deejay-cog/")]) == 0
+    error_message = "deejay-cog's sync still carries a deploy variable of a function it no longer deploys."
+  }
+
+  assert {
+    condition     = contains(keys(doppler_secrets_sync_github_actions.repository), "deejay-cog") && doppler_secrets_sync_aws_parameter_store.consumer["deejay-cog"].path == "/mini-app-polis/deejay-cog/prd/"
+    error_message = "deejay-cog's project and syncs are kept until it is archived."
+  }
+
+  assert {
+    condition     = doppler_secrets_sync_aws_parameter_store.consumer["music-history-cog"].path == "/mini-app-polis/music-history-cog/prd/"
+    error_message = "music-history-cog's project does not sync to its own Parameter Store prefix, where the deejay function reads."
   }
 }

@@ -60,22 +60,29 @@ module "evaluator" {
   }
 }
 
+# music-history-cog's function, deejay-cog's until the split
+# (ecosystem-standards ADR-0020). It kept deejay-cog's function name, so its
+# queue, alarms and the API's queue name did not change when it moved.
 module "deejay" {
   source = "./modules/cog-worker"
 
-  # Its workflows ask for write where they need it.
-  repository_settings = { default_workflow_permissions = "read" }
+  # music-history-cog's repository is held by github_repos.tf, as
+  # music-catalog-cog's is; this block names it. deejay-cog's, which this
+  # block held, is back in github_repos.tf until it is archived.
+  create_repository    = false
+  github_repository_id = module.github_repo["music-history-cog"].repo_id
 
   name                     = "deejay"
-  github_repo              = "mini-app-polis/deejay-cog"
+  github_repo              = "mini-app-polis/music-history-cog"
   github_oidc_provider_arn = aws_iam_openid_connect_provider.github.arn
   alert_email              = local.alert_email
   api_base_url             = var.kaiano_api_base_url
   non_settings_names       = local.non_settings_names
 
-  # x86_64: cryptography, cffi and rpds-py ship compiled wheels the deploy
-  # builds for x86_64-manylinux_2_17.
-  handler      = "deejay_cog.worker.lambda_handler"
+  # The handler module is music-history-cog's to build. x86_64: cryptography,
+  # cffi and rpds-py ship compiled wheels the deploy builds for
+  # x86_64-manylinux_2_17.
+  handler      = "music_history_cog.worker.lambda_handler"
   architecture = "x86_64"
 
   # The library jobs fill the run: the nightly library run (scan, trash,
@@ -107,11 +114,16 @@ module "deejay" {
     VDJ_HISTORY_FOLDER_ID = "1HGxEr5ocY9JLtXcJqDRIOD95rXU6QLUW"
   }
 
-  # Reads its own Doppler project, deejay-cog (README.md, "Doppler
-  # layout"); the names below say which vault value each one references.
+  # Reads music-history-cog's Doppler project, named for its repository
+  # (README.md, "Doppler layout"), under deejay-cog's names but for the API
+  # key; the names below say which vault value each one references.
+  # DEEJAY_COG_API_KEY stays beside music-history-cog's own key only for
+  # deejay-cog's code, which runs here until music-history-cog's first
+  # deploy replaces it; it goes when deejay-cog is archived.
   ssm_parameters = {
-    DEEJAY_COG_API_KEY      = "DEEJAY_COG_API_KEY"
-    GOOGLE_CREDENTIALS_JSON = "GOOGLE_CREDENTIALS_JSON"
+    DEEJAY_COG_API_KEY        = "DEEJAY_COG_API_KEY"
+    GOOGLE_CREDENTIALS_JSON   = "GOOGLE_CREDENTIALS_JSON"
+    MUSIC_HISTORY_COG_API_KEY = "MUSIC_HISTORY_COG_API_KEY"
   }
   # Files with no usable tags go on to the fingerprint function
   # (deejay-cog ADR-0007, decision 3).

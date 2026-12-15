@@ -38,7 +38,7 @@ locals {
   worker_deploy_variables = merge(
     { for repo in keys(local.cogs_without_function) : repo => {} },
     {
-      for name, cog in local.root.cogs : "${name}-cog" => {
+      for name, cog in local.root.cogs : lookup(local.function_repositories, name, "${name}-cog") => {
         AWS_DEPLOY_ROLE_ARN = cog.AWS_DEPLOY_ROLE_ARN
         AWS_FUNCTION_NAME   = cog.AWS_FUNCTION_NAME
       }
@@ -57,6 +57,13 @@ locals {
       )
     },
   )
+
+  # The repository that deploys a function in the root's cogs output, where
+  # it is not "<name>-cog": the deejay function is music-history-cog's
+  # (deejay-cog's until the split, ecosystem-standards ADR-0020).
+  function_repositories = {
+    deejay = "music-history-cog"
+  }
 
   # music-catalog-cog deploys three functions, each through a role of its
   # own (deejay-cog's until the split, ecosystem-standards ADR-0020): its
@@ -568,6 +575,19 @@ moved {
 moved {
   from = doppler_secret.github["deejay-cog/AWS_INTAKE_FUNCTION_NAME"]
   to   = doppler_secret.github["music-catalog-cog/AWS_INTAKE_FUNCTION_NAME"]
+}
+
+# The deejay function's deploy variables moved from deejay-cog's ci config
+# to music-history-cog's (ecosystem-standards ADR-0020), likewise replaced.
+
+moved {
+  from = doppler_secret.github["deejay-cog/AWS_DEPLOY_ROLE_ARN"]
+  to   = doppler_secret.github["music-history-cog/AWS_DEPLOY_ROLE_ARN"]
+}
+
+moved {
+  from = doppler_secret.github["deejay-cog/AWS_FUNCTION_NAME"]
+  to   = doppler_secret.github["music-history-cog/AWS_FUNCTION_NAME"]
 }
 
 resource "doppler_secrets_sync_github_actions" "repository" {

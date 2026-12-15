@@ -26,12 +26,14 @@ locals {
     prd = "Production"
   }
 
-  # A cog repository no function deploys from yet (ecosystem-standards
-  # ADR-0020): its project, configs and syncs are made now, holding only its
-  # machine key. Once a function deploys from it, the root's outputs name
-  # its project, and their names take its place here.
+  # A cog repository no function deploys from yet, or any longer
+  # (ecosystem-standards ADR-0020): its project, configs and syncs are kept,
+  # holding only its machine key. Once a function deploys from it, the
+  # root's outputs name its project, and their names take its place here.
+  # deejay-cog's function moved to music-history-cog; its project stays
+  # until deejay-cog is archived.
   cogs_without_function = {
-    "music-history-cog" = { MUSIC_HISTORY_COG_API_KEY = "MUSIC_HISTORY_COG_API_KEY" }
+    "deejay-cog" = { DEEJAY_COG_API_KEY = "DEEJAY_COG_API_KEY" }
   }
 
   # The Lambda workers, from the root's outputs: each worker's project and
