@@ -111,4 +111,9 @@ run "archived_repo_is_archived" {
     condition     = github_repository.this.archived && github_repository.this.archive_on_destroy
     error_message = "archived = true archives the repository; a destroy would archive it too, never delete it."
   }
+
+  assert {
+    condition     = github_repository.this.security_and_analysis[0].secret_scanning_push_protection[0].status == "disabled"
+    error_message = "An archived repository declares push protection off, as GitHub leaves it."
+  }
 }

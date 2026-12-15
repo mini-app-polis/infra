@@ -32,7 +32,9 @@ resource "github_repository" "this" {
   web_commit_signoff_required = false
 
   # Secret scanning and push protection are free on public repositories
-  # only, so a private one carries no block.
+  # only, so a private one carries no block. GitHub turns push protection
+  # off when it archives a repository, and an archived one can't be
+  # changed, so an archived repository declares it off.
   dynamic "security_and_analysis" {
     for_each = var.visibility == "public" ? [1] : []
     content {
@@ -40,7 +42,7 @@ resource "github_repository" "this" {
         status = "enabled"
       }
       secret_scanning_push_protection {
-        status = "enabled"
+        status = var.archived ? "disabled" : "enabled"
       }
     }
   }
