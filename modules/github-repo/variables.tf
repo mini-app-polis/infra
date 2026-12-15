@@ -14,6 +14,12 @@ variable "visibility" {
   }
 }
 
+variable "archived" {
+  description = "Whether the repository is archived (read-only). Archiving keeps the repository and its history; GitHub's API cannot unarchive."
+  type        = bool
+  default     = false
+}
+
 variable "auto_init" {
   description = "Whether GitHub makes main's first commit when it creates the repository. A repository created here needs one, or the dev branch has nothing to start from; an imported one already has history, and the setting only acts on create."
   type        = bool

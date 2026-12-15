@@ -12,6 +12,7 @@ resource "github_repository" "this" {
   name       = var.name
   visibility = var.visibility
   auto_init  = var.auto_init
+  archived   = var.archived
 
   has_issues      = true
   has_projects    = true

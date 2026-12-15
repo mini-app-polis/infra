@@ -1,6 +1,6 @@
 # modules/github-repo: the fleet's shape by default, and a private
 # repository without the public-only security settings or a production
-# environment. Planned against a
+# environment, and an archived one. Planned against a
 # mocked provider, so it reads nothing from GitHub:
 #
 #   terraform init && terraform test
@@ -26,6 +26,11 @@ run "public_repo_has_the_fleet_shape" {
   assert {
     condition     = length(github_repository.this.security_and_analysis) == 1
     error_message = "A public repository has secret scanning and push protection declared."
+  }
+
+  assert {
+    condition     = github_repository.this.archived == false
+    error_message = "A repository is not archived by default."
   }
 
   assert {
@@ -87,5 +92,23 @@ run "private_repo_has_no_public_only_settings" {
   assert {
     condition     = length(github_repository_environment.production) == 0 && length(github_repository_environment_deployment_policy.main) == 0
     error_message = "production_environment = false declares no environment and no branch policy."
+  }
+}
+
+run "archived_repo_is_archived" {
+  command = plan
+
+  module {
+    source = "./modules/github-repo"
+  }
+
+  variables {
+    name     = "example-retired"
+    archived = true
+  }
+
+  assert {
+    condition     = github_repository.this.archived && github_repository.this.archive_on_destroy
+    error_message = "archived = true archives the repository; a destroy would archive it too, never delete it."
   }
 }
