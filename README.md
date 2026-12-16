@@ -358,6 +358,14 @@ Redeploy) or with `railway redeploy --service <name>` in the right
 environment. Do this for each environment (`prd`, `dev`) whose config
 changed.
 
+A value changed by hand in `mini-app-polis-settings`' `prd` config needs no
+redeploy by hand: the settings vault's webhook reports it to the API, which
+redeploys the production services that read the name. Which services read
+which name is `RAILWAY_SETTINGS_SERVICES`, written into
+`api-kaianolevine-com`'s `prd` config by `doppler/railway.tf` from the
+references; the API redeploys with `RAILWAY_REDEPLOY_TOKEN`. Secrets are
+redeployed by the rotator instead, and `dev` waits for its next deploy.
+
 Optional settings follow one convention. When a worker declares an optional
 setting (a name in its `ssm_optional_parameters`), the name is added to the
 vault empty, which `--create-missing` does. It is set later by editing the

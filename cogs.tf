@@ -546,6 +546,12 @@ module "transcription" {
   handler      = "transcription_cog.worker.lambda_handler"
   architecture = "arm64"
 
+  # Where SES stores the emailed Plaud transcripts this function is also
+  # invoked for (plaud_email.tf).
+  environment = {
+    PLAUD_INTAKE_BUCKET = local.plaud_intake_bucket
+  }
+
   # The slowest run in four weeks was about 2.4 min, but the timeout is set
   # by the worst case, not the typical run: transcription-cog budgets
   # 720 s of Whisper and Claude timeouts plus Drive and the task request for
@@ -570,15 +576,18 @@ module "transcription" {
     TRANSCRIPTION_COG_API_KEY          = "TRANSCRIPTION_COG_API_KEY"
   }
   # Tuning the code has defaults for: set in Doppler to override.
+  # NOTES_NOT_LESSONS_FOLDER_ID is where a file whose name is not a lesson's
+  # is set aside; unset, it stays in the input folder, as before.
   ssm_optional_parameters = {
-    ARCHIVE_RETENTION_DAYS = "ARCHIVE_RETENTION_DAYS"
-    CLAUDE_MODEL           = "CLAUDE_MODEL"
-    LLM_MODEL              = "LLM_MODEL"
-    LLM_PROVIDER           = "LLM_PROVIDER"
-    LOGGING_LEVEL          = "LOGGING_LEVEL"
-    MIN_TRANSCRIPT_CHARS   = "MIN_TRANSCRIPT_CHARS"
-    SENTRY_DSN_COGS        = "SENTRY_DSN_COGS"
-    WHISPER_MODEL          = "WHISPER_MODEL"
+    ARCHIVE_RETENTION_DAYS      = "ARCHIVE_RETENTION_DAYS"
+    CLAUDE_MODEL                = "CLAUDE_MODEL"
+    LLM_MODEL                   = "LLM_MODEL"
+    LLM_PROVIDER                = "LLM_PROVIDER"
+    LOGGING_LEVEL               = "LOGGING_LEVEL"
+    MIN_TRANSCRIPT_CHARS        = "MIN_TRANSCRIPT_CHARS"
+    NOTES_NOT_LESSONS_FOLDER_ID = "NOTES_NOT_LESSONS_FOLDER_ID"
+    SENTRY_DSN_COGS             = "SENTRY_DSN_COGS"
+    WHISPER_MODEL               = "WHISPER_MODEL"
   }
 }
 

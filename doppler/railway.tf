@@ -172,6 +172,8 @@ locals {
         "SPOTIFY_OWNER_USER_ID",
         "DOPPLER_TIDAL_WRITE_TOKEN",
         "TIDAL_OWNER_USER_ID",
+        # The project token its settings redeploy uses, production only.
+        "RAILWAY_REDEPLOY_TOKEN",
       ])
       # Development's API address is suffixed _DEV (mini_app_polis.environment),
       # and the development-only machine is keyed here alone.
@@ -260,4 +262,51 @@ resource "doppler_secret" "settings_allowlist" {
 output "settings_allowlists" {
   description = "Per Railway project/config: its SETTINGS_ALLOWLIST, the names it references in mini-app-polis-settings. Names only."
   value       = local.railway_settings_allowlists
+}
+
+# Each settings vault name to the production Railway services that read it,
+# written into api-kaianolevine-com's prd config as RAILWAY_SETTINGS_SERVICES.
+# The API's Doppler webhook redeploys those services when the settings vault's
+# prd config changes one of the names (Railway applies a variable only at the
+# next deploy). A db-ops root config is read by all three crons, each of
+# which also reads its own branch config. Names only, so Terraform keeps it.
+locals {
+  db_ops_services = [for cron in keys(local.db_ops_crons) : "db-${cron}"]
+
+  railway_prd_services = {
+    for key, refs in local.railway_refs : key => (
+      key == "db-ops/prd" ? local.db_ops_services :
+      startswith(key, "db-ops/prd_") ? ["db-${trimprefix(key, "db-ops/prd_")}"] :
+      [split("/", key)[0]]
+    )
+    if split("/", key)[1] == "prd" || startswith(key, "db-ops/prd_")
+  }
+
+  railway_settings_services = {
+    for name in distinct(flatten([
+      for key, services in local.railway_prd_services : [
+        for read, held in local.railway_refs[key] : read
+        if startswith(held.ref, "$${${local.vault_settings}.")
+      ]
+    ])) :
+    name => sort(distinct(flatten([
+      for key, services in local.railway_prd_services : services
+      if startswith(try(local.railway_refs[key][name].ref, ""), "$${${local.vault_settings}.")
+    ])))
+  }
+}
+
+resource "doppler_secret" "railway_settings_services" {
+  project    = local.project_names["api-kaianolevine-com"]
+  config     = "prd"
+  name       = "RAILWAY_SETTINGS_SERVICES"
+  value      = jsonencode(local.railway_settings_services)
+  visibility = "unmasked"
+
+  depends_on = [doppler_environment.railway]
+}
+
+output "railway_settings_services" {
+  description = "Each settings vault name to the production Railway services that read it. Names only."
+  value       = local.railway_settings_services
 }
