@@ -148,7 +148,8 @@ variable "non_settings_names" {
   description = <<-DESC
     Vault names whose value is not in mini-app-polis-settings: the secrets,
     in mini-app-polis-secrets (doppler/vault_secret_names.tf.json), and
-    Spotify's (doppler/spotify_names.tf.json). Every other vault name an
+    Spotify's and TIDAL's (doppler/spotify_names.tf.json,
+    doppler/tidal_names.tf.json). Every other vault name an
     ssm_parameters or ssm_optional_parameters entry names is a setting, and
     its environment variable name is in SETTINGS_ALLOWLIST. No default, so
     no worker can leave the secrets out and list them as settings.

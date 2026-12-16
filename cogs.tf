@@ -9,13 +9,15 @@
 
 locals {
   # Vault names whose value is not a setting: the secrets doppler/ references
-  # in mini-app-polis-secrets, and Spotify's, in their own project. Read from
+  # in mini-app-polis-secrets, and Spotify's and TIDAL's, in their own
+  # projects. Read from
   # the files doppler/ sorts its references by, so every worker's
   # SETTINGS_ALLOWLIST names exactly what its Doppler config references in
   # mini-app-polis-settings.
   non_settings_names = toset(concat(
     jsondecode(file("${path.module}/doppler/vault_secret_names.tf.json")).locals.vault_secret_names,
     jsondecode(file("${path.module}/doppler/spotify_names.tf.json")).locals.spotify_names,
+    jsondecode(file("${path.module}/doppler/tidal_names.tf.json")).locals.tidal_names,
   ))
 }
 
@@ -156,6 +158,9 @@ module "deejay" {
     SPOTIPY_CLIENT_ID               = "SPOTIPY_CLIENT_ID"
     SPOTIPY_CLIENT_SECRET           = "SPOTIPY_CLIENT_SECRET"
     SPOTIPY_REFRESH_TOKEN           = "SPOTIPY_REFRESH_TOKEN"
+    TIDAL_CLIENT_ID                 = "TIDAL_CLIENT_ID"
+    TIDAL_CLIENT_SECRET             = "TIDAL_CLIENT_SECRET"
+    TIDAL_REFRESH_TOKEN             = "TIDAL_REFRESH_TOKEN"
   }
 }
 

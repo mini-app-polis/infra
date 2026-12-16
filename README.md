@@ -233,8 +233,9 @@ for its repository, whose configs hold only what it reads. Each value there
 is a reference into the vault (`${mini-app-polis-secrets.prd.NAME}` or
 `${mini-app-polis-settings.prd.NAME}`), named as the consumer's code reads
 it, and the consumer's syncs carry only those. A change in the vault
-re-syncs every config that references it. Spotify's refresh token is the
-one value kept outside it (`doppler/spotify.tf`).
+re-syncs every config that references it. Spotify's and TIDAL's refresh
+tokens are the values kept outside it (`doppler/spotify.tf`,
+`doppler/tidal.tf`).
 
 Which of the two projects a name is in is decided in one place. A secret
 is every entry of rotator-cog's `secrets/inventory.yaml` whose kind is
@@ -276,7 +277,8 @@ kept by hand. A worker's is in its function's environment: its module
 names each of its `ssm_parameters` and `ssm_optional_parameters` whose
 vault name is not in `local.non_settings_names` (`cogs.tf`), which reads
 the secret names from `doppler/vault_secret_names.tf.json` and Spotify's
-from `doppler/spotify_names.tf.json`, the same files `doppler/` sorts its
+and TIDAL's from `doppler/spotify_names.tf.json` and
+`doppler/tidal_names.tf.json`, the same files `doppler/` sorts its
 references by. A Railway service's is a value of its own in each of its
 Doppler configs, written by Terraform from that config's references
 (`doppler/railway.tf`); a db-ops cron's branch config adds what it inherits

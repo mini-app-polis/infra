@@ -1,0 +1,9 @@
+{
+  "//": "Names whose value is in tidal / prd rather than the vault (tidal.tf). JSON so the root reads the same list (cogs.tf).",
+  "locals": {
+    "tidal_names": [
+      "TIDAL_REFRESH_TOKEN",
+      "TIDAL_REFRESH_TOKEN_ISSUED_AT"
+    ]
+  }
+}

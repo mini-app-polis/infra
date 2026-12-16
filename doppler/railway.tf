@@ -87,6 +87,8 @@ locals {
       "SIGNAL_CI_BRANCHES",
       "SPOTIPY_CLIENT_ID",
       "SPOTIPY_CLIENT_SECRET",
+      "TIDAL_CLIENT_ID",
+      "TIDAL_CLIENT_SECRET",
       "TURNSTILE_SECRET_KEY",
       "KAIANO_API_BASE_URL",
     ],
@@ -159,8 +161,13 @@ locals {
   # same name in the vault's config of the same environment.
   railway_configs = {
     "api-kaianolevine-com" = {
-      # The Spotify re-auth runs against production only.
-      prd = concat(local.api_kaianolevine_com, ["DOPPLER_SPOTIFY_WRITE_TOKEN", "SPOTIFY_OWNER_USER_ID"])
+      # The Spotify re-auth and the TIDAL sign-in run against production only.
+      prd = concat(local.api_kaianolevine_com, [
+        "DOPPLER_SPOTIFY_WRITE_TOKEN",
+        "SPOTIFY_OWNER_USER_ID",
+        "DOPPLER_TIDAL_WRITE_TOKEN",
+        "TIDAL_OWNER_USER_ID",
+      ])
       # Development's API address is suffixed _DEV (mini_app_polis.environment),
       # and the development-only machine is keyed here alone.
       dev = concat(local.api_kaianolevine_com, [
