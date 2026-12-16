@@ -90,6 +90,10 @@ locals {
       "TIDAL_CLIENT_ID",
       "TIDAL_CLIENT_SECRET",
       "TURNSTILE_SECRET_KEY",
+      # Bookings through YouCanBookMe: the key is a secret, the account id
+      # (the Basic auth user name) a setting.
+      "YOUCANBOOKME_ACCOUNT_ID",
+      "YOUCANBOOKME_API_KEY",
       "KAIANO_API_BASE_URL",
     ],
     local.machine_keys,
