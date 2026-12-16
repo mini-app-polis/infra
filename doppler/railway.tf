@@ -99,9 +99,6 @@ locals {
       # account's publishable key (a setting: public), handed to the browser.
       "STRIPE_BOOKING_API_KEY",
       "STRIPE_BOOKING_PUBLISHABLE_KEY",
-      # YouCanBookMe's cancellation webhooks, which trigger refunds.
-      "YOUCANBOOKME_WEBHOOK_SECRET",
-      "YOUCANBOOKME_WEBHOOK_SECRET_PREVIOUS",
       "KAIANO_API_BASE_URL",
     ],
     local.machine_keys,
