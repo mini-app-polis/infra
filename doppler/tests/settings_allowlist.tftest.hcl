@@ -60,3 +60,40 @@ run "railway_settings_allowlists" {
     error_message = "db-ops' backup cron's SETTINGS_ALLOWLIST is not in its own branch config."
   }
 }
+
+# RAILWAY_SETTINGS_SERVICES (railway.tf): each settings vault name to the
+# production services that read it, which the API redeploys when the
+# settings vault's prd config changes the name.
+run "railway_settings_services" {
+  command = plan
+
+  assert {
+    condition     = contains(output.railway_settings_services["CORS_ORIGINS"], "api-kaianolevine-com")
+    error_message = "A setting api-kaianolevine-com reads does not name it."
+  }
+
+  assert {
+    condition     = output.railway_settings_services["DB_BACKUP_BUCKET"] == ["db-backup"]
+    error_message = "A db-ops cron's own setting names other services than its own."
+  }
+
+  assert {
+    condition     = alltrue([for cron in ["db-backup", "db-drill", "db-poller"] : contains(output.railway_settings_services["LOGGING_LEVEL"], cron)])
+    error_message = "A setting db-ops' root holds does not name every cron that inherits it."
+  }
+
+  assert {
+    condition     = length(setintersection(toset(keys(output.railway_settings_services)), toset(jsondecode(file("vault_secret_names.tf.json")).locals.vault_secret_names))) == 0
+    error_message = "A name in mini-app-polis-secrets is in RAILWAY_SETTINGS_SERVICES."
+  }
+
+  assert {
+    condition     = alltrue([for name, services in output.railway_settings_services : !contains(services, "api-kaianolevine-com") || !endswith(name, "_DEV")])
+    error_message = "A development-only setting names a production service."
+  }
+
+  assert {
+    condition     = doppler_secret.railway_settings_services.config == "prd" && doppler_secret.railway_settings_services.name == "RAILWAY_SETTINGS_SERVICES"
+    error_message = "RAILWAY_SETTINGS_SERVICES is not in api-kaianolevine-com's prd config."
+  }
+}
