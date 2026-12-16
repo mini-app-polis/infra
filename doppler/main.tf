@@ -8,8 +8,8 @@
 # (${mini-app-polis-secrets.prd.NAME}, ${mini-app-polis-settings.prd.NAME}),
 # under the names its code reads, and its syncs carry only those; which of
 # the two a name is in is local.vault_home's to say. A change in the vault
-# re-syncs every config that references it. The one value kept outside it
-# is Spotify's refresh token (spotify.tf).
+# re-syncs every config that references it. The values kept outside it
+# are Spotify's and TIDAL's refresh tokens (spotify.tf, tidal.tf).
 #
 # Terraform owns the projects and the syncs, never a secret: a
 # doppler_secret resource keeps the value it resolves to in state, so the
@@ -186,7 +186,7 @@ locals {
           refs = {
             for name, source in consumer[config] :
             name => {
-              ref        = contains(local.spotify_names, source) ? "$${${local.spotify}.prd.${source}}" : "$${${lookup(local.vault_home, source, local.vault_settings)}.${config}.${source}}"
+              ref        = contains(keys(local.own_project), source) ? "$${${local.own_project[source]}.prd.${source}}" : "$${${lookup(local.vault_home, source, local.vault_settings)}.${config}.${source}}"
               visibility = null
             }
           }

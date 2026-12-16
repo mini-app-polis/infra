@@ -28,7 +28,7 @@ locals {
       config  = "dev"
       refs = {
         for name in names : name => {
-          ref        = contains(local.spotify_names, name) ? "$${${local.spotify}.prd.${name}}" : "$${${lookup(local.vault_home, name, local.vault_settings)}.dev.${name}}"
+          ref        = contains(keys(local.own_project), name) ? "$${${local.own_project[name]}.prd.${name}}" : "$${${lookup(local.vault_home, name, local.vault_settings)}.dev.${name}}"
           visibility = null
         }
       }
