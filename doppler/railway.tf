@@ -95,8 +95,10 @@ locals {
       # (the Basic auth user name) a setting.
       "YOUCANBOOKME_ACCOUNT_ID",
       "YOUCANBOOKME_API_KEY",
-      # Lesson payments: a restricted Stripe key, test mode in dev.
+      # Lesson payments: a restricted Stripe key, test mode in dev, and the
+      # account's publishable key (a setting: public), handed to the browser.
       "STRIPE_BOOKING_API_KEY",
+      "STRIPE_BOOKING_PUBLISHABLE_KEY",
       "KAIANO_API_BASE_URL",
     ],
     local.machine_keys,
