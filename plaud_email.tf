@@ -1,9 +1,9 @@
-# Plaud transcripts by email. Plaud's AutoFlow emails each finished
+# Plaud transcripts by email. A Plaud Routine emails each finished
 # recording's transcript to plaud@transcripts.kaianolevine.com; SES stores
 # the email and invokes transcription-cog's function, which writes the
 # transcript into the WCS input folder (transcription-cog,
-# docs/PIPELINE.md, "Emailed Plaud transcripts"). Only Plaud's sender is
-# accepted, and that check is the function's.
+# docs/PIPELINE.md, "Emailed Plaud transcripts"). Which senders are
+# accepted is the function's check, from its PLAUD_INTAKE_SENDERS setting.
 #
 # The subdomain has its own MX record; kaianolevine.com's own mail is
 # untouched.

@@ -578,6 +578,8 @@ module "transcription" {
   # Tuning the code has defaults for: set in Doppler to override.
   # NOTES_NOT_LESSONS_FOLDER_ID is where a file whose name is not a lesson's
   # is set aside; unset, it stays in the input folder, as before.
+  # PLAUD_INTAKE_SENDERS names who may email transcripts in (plaud_email.tf);
+  # unset, Plaud's own address only.
   ssm_optional_parameters = {
     ARCHIVE_RETENTION_DAYS      = "ARCHIVE_RETENTION_DAYS"
     CLAUDE_MODEL                = "CLAUDE_MODEL"
@@ -586,6 +588,7 @@ module "transcription" {
     LOGGING_LEVEL               = "LOGGING_LEVEL"
     MIN_TRANSCRIPT_CHARS        = "MIN_TRANSCRIPT_CHARS"
     NOTES_NOT_LESSONS_FOLDER_ID = "NOTES_NOT_LESSONS_FOLDER_ID"
+    PLAUD_INTAKE_SENDERS        = "PLAUD_INTAKE_SENDERS"
     SENTRY_DSN_COGS             = "SENTRY_DSN_COGS"
     WHISPER_MODEL               = "WHISPER_MODEL"
   }
