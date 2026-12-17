@@ -90,3 +90,53 @@ run "cog_worker_production_never_invokes" {
     error_message = "A production function's deploy role never invokes it."
   }
 }
+
+run "cog_worker_development_queue_left_unread" {
+  command = plan
+
+  module {
+    source = "./modules/cog-worker"
+  }
+
+  variables {
+    name                 = "example-dev"
+    deployment           = "development"
+    consume_queue        = false
+    github_repo          = "mini-app-polis/example-cog"
+    github_repository_id = 1
+    create_repository    = false
+    handler              = "example_cog.worker.lambda_handler"
+    max_concurrency      = 2
+  }
+
+  assert {
+    condition     = aws_lambda_event_source_mapping.jobs.enabled == false
+    error_message = "A development block with consume_queue = false never takes the development API's jobs."
+  }
+
+  assert {
+    condition     = length(aws_cloudwatch_metric_alarm.queue_stalled) == 0
+    error_message = "A queue left unread on purpose has no stalled-queue alarm."
+  }
+}
+
+run "cog_worker_production_always_reads_its_queue" {
+  command = plan
+
+  module {
+    source = "./modules/cog-worker"
+  }
+
+  variables {
+    name                 = "example"
+    deployment           = "production"
+    consume_queue        = false
+    github_repo          = "mini-app-polis/example-cog"
+    github_repository_id = 1
+    create_repository    = false
+    handler              = "example_cog.worker.lambda_handler"
+    max_concurrency      = 2
+  }
+
+  expect_failures = [var.consume_queue]
+}

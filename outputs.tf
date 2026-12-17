@@ -32,7 +32,13 @@ output "development_cogs" {
   value = {
     for name, m in {
       evaluator            = module.evaluator_dev
+      deejay               = module.deejay_dev
       "deejaytools-worker" = module.deejaytools_worker_dev
+      transcription        = module.transcription_dev
+      "wiki-curator"       = module.wiki_curator_dev
+      "task-manager"       = module.task_manager_dev
+      "task-refiner"       = module.task_refiner_dev
+      rotator              = module.rotator_dev
     } :
     name => {
       AWS_DEPLOY_ROLE_ARN_DEVELOPMENT = m.deploy_role_arn

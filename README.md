@@ -135,6 +135,12 @@ Which repository deploys which function:
 | `deejaytools-worker` | deejaytools-worker-cog | `AWS_DEPLOY_ROLE_ARN`, `AWS_FUNCTION_NAME` |
 | `deejaytools-worker-dev` (development) | deejaytools-worker-cog, from dev | `AWS_DEPLOY_ROLE_ARN_DEVELOPMENT`, `AWS_FUNCTION_NAME_DEVELOPMENT` |
 | `evaluator-dev` (development) | evaluator-cog, from dev | `AWS_DEPLOY_ROLE_ARN_DEVELOPMENT`, `AWS_FUNCTION_NAME_DEVELOPMENT` |
+| `deejay-dev` (development) | music-history-cog, from dev | `AWS_DEPLOY_ROLE_ARN_DEVELOPMENT`, `AWS_FUNCTION_NAME_DEVELOPMENT` |
+| `transcription-dev` (development) | transcription-cog, from dev | `AWS_DEPLOY_ROLE_ARN_DEVELOPMENT`, `AWS_FUNCTION_NAME_DEVELOPMENT` |
+| `wiki-curator-dev` (development) | wiki-curator-cog, from dev | `AWS_DEPLOY_ROLE_ARN_DEVELOPMENT`, `AWS_FUNCTION_NAME_DEVELOPMENT` |
+| `task-manager-dev` (development) | task-manager-cog, from dev | `AWS_DEPLOY_ROLE_ARN_DEVELOPMENT`, `AWS_FUNCTION_NAME_DEVELOPMENT` |
+| `task-refiner-dev` (development) | task-refiner-cog, from dev | `AWS_DEPLOY_ROLE_ARN_DEVELOPMENT`, `AWS_FUNCTION_NAME_DEVELOPMENT` |
+| `rotator-dev` (development) | rotator-cog, from dev | `AWS_DEPLOY_ROLE_ARN_DEVELOPMENT`, `AWS_FUNCTION_NAME_DEVELOPMENT` |
 | every other cog | the cog's own repository | `AWS_DEPLOY_ROLE_ARN`, `AWS_FUNCTION_NAME` |
 
 music-catalog-cog's three functions and music-history-cog's one kept
@@ -165,7 +171,14 @@ copy of production. The reference is deejaytools-worker-cog
    development API, and the same `ssm_parameters`. Add it to the
    `development_cogs` output in `outputs.tf`. `doppler/github.tf` then gives
    the repository `AWS_DEPLOY_ROLE_ARN_DEVELOPMENT` and
-   `AWS_FUNCTION_NAME_DEVELOPMENT`.
+   `AWS_FUNCTION_NAME_DEVELOPMENT`. A development block has no schedules
+   and no `send_queues`. Where the cog's Doppler dev values still match
+   production's (Drive folders, the board, the rotator's inventory, paid
+   keys), it also sets `consume_queue = false`. The development API's jobs
+   then wait unread in its queue, and the function acts only on what the
+   release check sends it. A development block takes its parameter names
+   from the production block (`doppler_required_names`,
+   `doppler_optional_names`), so the two never drift.
 2. **Its Doppler dev config**: the repository's Doppler project's `dev`
    config holds the same names as `prd`, with development's values (the
    development API's key, dev Drive folders). It syncs to
