@@ -1185,7 +1185,7 @@ module "deejay_dev" {
   reserved_concurrency = 1
   max_receive_count    = 3
 
-  # music-history-cog's folder in the shared dev Drive tree (INFRA-00005-15),
+  # music-history-cog's folder in the shared dev Drive tree (scripts/dev_drive_tree.py),
   # in place of production's VirtualDJ history folder.
   environment = {
     SPOTIPY_REDIRECT_URI  = "http://127.0.0.1:8888/callback"
@@ -1221,8 +1221,11 @@ module "transcription_dev" {
   reserved_concurrency = 1
   max_receive_count    = 3
 
-  # No PLAUD_INTAKE_BUCKET: production's intake bucket is production's. The
-  # dev intake (address, bucket, folders) is INFRA-00005-16's.
+  # Its own intake bucket (plaud_email.tf), never production's. Only the
+  # release check writes to it.
+  environment = {
+    PLAUD_INTAKE_BUCKET = local.plaud_intake_dev_bucket
+  }
 
   ssm_parameters = {
     for name, source in module.transcription.doppler_required_names : name => source
