@@ -189,6 +189,20 @@ copy of production. The reference is deejaytools-worker-cog
    in the repository's Doppler `dev` config under the names the cog already
    reads.
 
+The shared dev Drive tree is a shared drive, so that files the dev service
+account uploads are owned by the drive. A person creates the shared drive
+`mini-app-polis dev` once and adds the dev service account as a Content
+manager.
+`scripts/dev_drive_tree.py` prints that account's email, then finds or
+creates one folder per cog at the drive's root and prints their ids. Running
+it again creates nothing new.
+
+```bash
+doppler run --project mini-app-polis-secrets --config dev -- uv run scripts/dev_drive_tree.py --whoami
+doppler run --project mini-app-polis-secrets --config dev -- \
+  uv run scripts/dev_drive_tree.py --drive-name "mini-app-polis dev" music-history-cog transcription-cog
+```
+
 An idle development function costs nothing. It only runs when the release
 check or the development API calls it.
 
