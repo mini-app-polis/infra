@@ -221,6 +221,16 @@ doppler run --project mini-app-polis-secrets --config dev -- \
   uv run scripts/dev_drive_tree.py --drive-name "mini-app-polis dev" music-history-cog transcription-cog
 ```
 
+The Railway services (api-kaianolevine-com, api-deejaytools) need no
+development function: each already has a development environment of its
+own. On a push to dev their pipeline deploys to it and verifies `/health`
+and `/version`. A smoke job then asks a protected route without a key and
+expects a 401 with the error envelope, reporting on the promotion pull
+request without blocking it. Last, the API dispatches each contract
+consumer's live suite against development; each runs and reports in its
+own repository. Production gets only the smoke test, since the contract
+suites write data. The Railway cron services (db-ops) run in production only.
+
 An idle development function costs nothing. It only runs when the release
 check or the development API calls it.
 
