@@ -72,8 +72,8 @@ variable "consume_queue" {
     unread and are never acted on. The function still answers the pipeline's
     release check, which invokes it directly.
   DESC
-  type    = bool
-  default = true
+  type        = bool
+  default     = true
 
   validation {
     condition     = var.consume_queue || var.deployment == "development"
