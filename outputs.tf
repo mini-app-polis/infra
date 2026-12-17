@@ -39,6 +39,10 @@ output "development_cogs" {
       "task-manager"       = module.task_manager_dev
       "task-refiner"       = module.task_refiner_dev
       rotator              = module.rotator_dev
+      "deejay-fingerprint" = module.deejay_fingerprint_dev
+      "deejay-library"     = module.deejay_library_dev
+      "deejay-intake"      = module.deejay_intake_dev
+      watcher              = module.watcher_dev
     } :
     name => {
       AWS_DEPLOY_ROLE_ARN_DEVELOPMENT = m.deploy_role_arn

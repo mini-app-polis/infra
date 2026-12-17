@@ -79,3 +79,13 @@ output "doppler_optional_names" {
   description = "ssm_optional_parameters as given, for the same reason."
   value       = var.ssm_optional_parameters
 }
+
+output "function_arn" {
+  description = "The function's ARN, for a grant the module does not make (another function's release check invoking it)."
+  value       = aws_lambda_function.worker.arn
+}
+
+output "deploy_role_name" {
+  description = "The deploy role's name, for a grant the module does not make."
+  value       = aws_iam_role.deploy.name
+}
