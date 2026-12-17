@@ -52,16 +52,24 @@ locals {
       )
     },
     {
-      "watcher-cog" = {
-        AWS_DEPLOY_ROLE_ARN = local.root.watcher.AWS_DEPLOY_ROLE_ARN
-        AWS_FUNCTION_NAME   = local.root.watcher.AWS_FUNCTION_NAME
-      }
+      "watcher-cog" = merge(
+        {
+          AWS_DEPLOY_ROLE_ARN = local.root.watcher.AWS_DEPLOY_ROLE_ARN
+          AWS_FUNCTION_NAME   = local.root.watcher.AWS_FUNCTION_NAME
+        },
+        # Its development function's, as for every other cog.
+        {
+          for variable, value in lookup(local.root.development_cogs, "watcher", {}) : variable => value
+          if contains(["AWS_DEPLOY_ROLE_ARN_DEVELOPMENT", "AWS_FUNCTION_NAME_DEVELOPMENT"], variable)
+        },
+      )
       # Its three functions' variables only: it has no function by its own
       # name (below).
       "music-catalog-cog" = merge(
         local.fingerprint_deploy_variables,
         local.library_deploy_variables,
         local.intake_deploy_variables,
+        local.music_catalog_development_variables,
       )
     },
   )
@@ -93,6 +101,19 @@ locals {
     AWS_INTAKE_DEPLOY_ROLE_ARN = local.root.deejay_intake.AWS_DEPLOY_ROLE_ARN
     AWS_INTAKE_FUNCTION_NAME   = local.root.deejay_intake.AWS_FUNCTION_NAME
   }, {})
+
+  # music-catalog-cog's three development functions, each through its own
+  # role, named as its production variables are with _DEVELOPMENT added.
+  music_catalog_development_variables = merge([
+    for function, prefix in {
+      "deejay-fingerprint" = "FINGERPRINT"
+      "deejay-library"     = "LIBRARY"
+      "deejay-intake"      = "INTAKE"
+      } : try({
+        "AWS_${prefix}_DEPLOY_ROLE_ARN_DEVELOPMENT" = local.root.development_cogs[function].AWS_DEPLOY_ROLE_ARN_DEVELOPMENT
+        "AWS_${prefix}_FUNCTION_NAME_DEVELOPMENT"   = local.root.development_cogs[function].AWS_FUNCTION_NAME_DEVELOPMENT
+    }, {})
+  ]...)
 
   # The dev branch URL of a Pages site, where its workflows test it. Until
   # the root has applied its pages_subdomains output there is nothing to add.

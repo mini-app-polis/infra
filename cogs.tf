@@ -1371,3 +1371,152 @@ module "rotator_dev" {
   ssm_parameters          = module.rotator.doppler_required_names
   ssm_optional_parameters = module.rotator.doppler_optional_names
 }
+
+# music-catalog-cog's three functions in development. They share one release
+# check, which runs as the fingerprint function's development deploy role;
+# the grant below lets that role invoke the other two as well.
+module "deejay_fingerprint_dev" {
+  source = "./modules/cog-worker"
+
+  create_repository    = false
+  github_repository_id = module.github_repo["music-catalog-cog"].repo_id
+
+  name                     = "deejay-fingerprint-dev"
+  deployment               = "development"
+  consume_queue            = false
+  github_repo              = "mini-app-polis/music-catalog-cog"
+  github_oidc_provider_arn = aws_iam_openid_connect_provider.github.arn
+  alert_email              = local.alert_email
+  api_base_url             = var.kaiano_api_dev_base_url
+  non_settings_names       = local.non_settings_names
+
+  handler      = "music_catalog_cog.fingerprint.lambda_handler"
+  architecture = "x86_64"
+  layers       = [aws_lambda_layer_version.fpcalc.arn]
+
+  timeout_seconds      = 300
+  memory_mb            = 1024
+  duration_alarm_ratio = 0.97
+
+  fifo                 = true
+  reserved_concurrency = 1
+  max_receive_count    = 3
+
+  environment = {
+    SPOTIPY_REDIRECT_URI = "http://127.0.0.1:8888/callback"
+  }
+
+  ssm_parameters          = module.deejay_fingerprint.doppler_required_names
+  ssm_optional_parameters = module.deejay_fingerprint.doppler_optional_names
+}
+
+module "deejay_library_dev" {
+  source = "./modules/cog-worker"
+
+  create_repository    = false
+  github_repository_id = module.github_repo["music-catalog-cog"].repo_id
+
+  name                     = "deejay-library-dev"
+  deployment               = "development"
+  consume_queue            = false
+  github_repo              = "mini-app-polis/music-catalog-cog"
+  github_oidc_provider_arn = aws_iam_openid_connect_provider.github.arn
+  alert_email              = local.alert_email
+  api_base_url             = var.kaiano_api_dev_base_url
+  non_settings_names       = local.non_settings_names
+
+  handler      = "music_catalog_cog.library_worker.lambda_handler"
+  architecture = "x86_64"
+
+  timeout_seconds      = 900
+  memory_mb            = 2048
+  duration_alarm_ratio = 0.97
+
+  fifo                 = true
+  reserved_concurrency = 1
+  max_receive_count    = 3
+
+  environment = {
+    SPOTIPY_REDIRECT_URI = "http://127.0.0.1:8888/callback"
+  }
+
+  ssm_parameters          = module.deejay_library.doppler_required_names
+  ssm_optional_parameters = module.deejay_library.doppler_optional_names
+}
+
+module "deejay_intake_dev" {
+  source = "./modules/cog-worker"
+
+  create_repository    = false
+  github_repository_id = module.github_repo["music-catalog-cog"].repo_id
+
+  name                     = "deejay-intake-dev"
+  deployment               = "development"
+  consume_queue            = false
+  github_repo              = "mini-app-polis/music-catalog-cog"
+  github_oidc_provider_arn = aws_iam_openid_connect_provider.github.arn
+  alert_email              = local.alert_email
+  api_base_url             = var.kaiano_api_dev_base_url
+  non_settings_names       = local.non_settings_names
+
+  handler      = "music_catalog_cog.intake_worker.lambda_handler"
+  architecture = "x86_64"
+
+  timeout_seconds      = 600
+  memory_mb            = 2048
+  duration_alarm_ratio = 0.97
+
+  fifo                 = true
+  reserved_concurrency = 1
+  max_receive_count    = 3
+
+  environment = {
+    SPOTIPY_REDIRECT_URI = "http://127.0.0.1:8888/callback"
+  }
+
+  ssm_parameters          = module.deejay_intake.doppler_required_names
+  ssm_optional_parameters = module.deejay_intake.doppler_optional_names
+}
+
+resource "aws_iam_role_policy" "music_catalog_release_check" {
+  name = "music-catalog-release-check"
+  role = module.deejay_fingerprint_dev.deploy_role_name
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = ["lambda:InvokeFunction"]
+      Resource = [module.deejay_library_dev.function_arn, module.deejay_intake_dev.function_arn]
+    }]
+  })
+}
+
+# watcher-cog in development. Production's is a scheduled-worker, ticking
+# every minute; development has no clock, so this is a plain development
+# function whose queue is left unread, there only for the release check.
+module "watcher_dev" {
+  source = "./modules/cog-worker"
+
+  create_repository    = false
+  github_repository_id = module.watcher.repository_id
+
+  name                     = "watcher-dev"
+  deployment               = "development"
+  consume_queue            = false
+  github_repo              = "mini-app-polis/watcher-cog"
+  github_oidc_provider_arn = aws_iam_openid_connect_provider.github.arn
+  alert_email              = local.alert_email
+  api_base_url             = var.kaiano_api_dev_base_url
+  non_settings_names       = local.non_settings_names
+
+  handler      = "watcher_cog.handler.lambda_handler"
+  architecture = "arm64"
+
+  timeout_seconds = 50
+  memory_mb       = 512
+
+  max_concurrency = 2
+
+  ssm_parameters          = module.watcher.doppler_required_names
+  ssm_optional_parameters = module.watcher.doppler_optional_names
+}

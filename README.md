@@ -141,6 +141,10 @@ Which repository deploys which function:
 | `task-manager-dev` (development) | task-manager-cog, from dev | `AWS_DEPLOY_ROLE_ARN_DEVELOPMENT`, `AWS_FUNCTION_NAME_DEVELOPMENT` |
 | `task-refiner-dev` (development) | task-refiner-cog, from dev | `AWS_DEPLOY_ROLE_ARN_DEVELOPMENT`, `AWS_FUNCTION_NAME_DEVELOPMENT` |
 | `rotator-dev` (development) | rotator-cog, from dev | `AWS_DEPLOY_ROLE_ARN_DEVELOPMENT`, `AWS_FUNCTION_NAME_DEVELOPMENT` |
+| `deejay-fingerprint-dev` (development) | music-catalog-cog, from dev | `AWS_FINGERPRINT_DEPLOY_ROLE_ARN_DEVELOPMENT`, `AWS_FINGERPRINT_FUNCTION_NAME_DEVELOPMENT` |
+| `deejay-library-dev` (development) | music-catalog-cog, from dev | `AWS_LIBRARY_DEPLOY_ROLE_ARN_DEVELOPMENT`, `AWS_LIBRARY_FUNCTION_NAME_DEVELOPMENT` |
+| `deejay-intake-dev` (development) | music-catalog-cog, from dev | `AWS_INTAKE_DEPLOY_ROLE_ARN_DEVELOPMENT`, `AWS_INTAKE_FUNCTION_NAME_DEVELOPMENT` |
+| `watcher-dev` (development, a `cog-worker` with its queue unread) | watcher-cog, from dev | `AWS_DEPLOY_ROLE_ARN_DEVELOPMENT`, `AWS_FUNCTION_NAME_DEVELOPMENT` |
 | every other cog | the cog's own repository | `AWS_DEPLOY_ROLE_ARN`, `AWS_FUNCTION_NAME` |
 
 music-catalog-cog's three functions and music-history-cog's one kept

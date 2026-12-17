@@ -37,3 +37,13 @@ output "repository_id" {
   description = "The cog's repository's numeric id, as an immutable OIDC subject names it. Null when this block does not hold the repository."
   value       = try(module.repository[0].repo_id, null)
 }
+
+output "doppler_required_names" {
+  description = "ssm_parameters as given: a development copy of the same cog passes these on, so the two never list different names."
+  value       = var.ssm_parameters
+}
+
+output "doppler_optional_names" {
+  description = "ssm_optional_parameters as given, for the same reason."
+  value       = var.ssm_optional_parameters
+}
