@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.12"
-# dependencies = ["google-auth>=2.30"]
+# dependencies = ["google-auth[requests]>=2.30"]
 # ///
 """Make the shared dev Drive tree: one folder for each cog under a shared drive.
 
