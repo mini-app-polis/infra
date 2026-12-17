@@ -63,6 +63,24 @@ variable "deployment" {
   }
 }
 
+variable "consume_queue" {
+  description = <<-DESC
+    Whether the function takes jobs from its queue. Always true in
+    production. A development block whose Doppler dev values still match
+    production's (Drive folders, the board, the rotator's inventory, a paid
+    key) sets false. The development API's jobs then wait in its queue
+    unread and are never acted on. The function still answers the pipeline's
+    release check, which invokes it directly.
+  DESC
+  type        = bool
+  default     = true
+
+  validation {
+    condition     = var.consume_queue || var.deployment == "development"
+    error_message = "Only a development block may leave its queue unread (consume_queue = false)."
+  }
+}
+
 # ── The function ─────────────────────────────────────────────────────────
 
 variable "handler" {

@@ -16,6 +16,12 @@ variable "kaiano_api_base_url" {
   default     = "https://api.kaianolevine.com"
 }
 
+variable "kaiano_api_dev_base_url" {
+  description = "api-kaianolevine-com in development, which the cogs' development functions call back to."
+  type        = string
+  default     = "https://dev-api.kaianolevine.com"
+}
+
 variable "deejaytools_api_base_url" {
   description = "api-deejaytools, which deejaytools-worker-cog calls back to."
   type        = string

@@ -62,6 +62,44 @@ module "evaluator" {
   }
 }
 
+# The same evaluator for development, deployed from evaluator-cog's dev
+# branch, reading its Doppler dev config and calling back to the development
+# API. It exists for the pipeline's release check (README, "Development
+# environment for a cog"), which sends it one deterministic evaluation. It
+# has no Anthropic settings, so development never makes a paid model call.
+# Idle, it costs nothing.
+module "evaluator_dev" {
+  source = "./modules/cog-worker"
+
+  create_repository    = false
+  github_repository_id = module.evaluator.repository_id
+
+  name                     = "evaluator-dev"
+  deployment               = "development"
+  github_repo              = "mini-app-polis/evaluator-cog"
+  github_oidc_provider_arn = aws_iam_openid_connect_provider.github.arn
+  alert_email              = local.alert_email
+  api_base_url             = var.kaiano_api_dev_base_url
+  non_settings_names       = local.non_settings_names
+
+  handler         = "evaluator_cog.adapters.lambda_worker.lambda_handler"
+  architecture    = "arm64"
+  timeout_seconds = 300
+  memory_mb       = 1024
+
+  # One release check at a time.
+  max_concurrency = 2
+
+  ssm_parameters = {
+    EVALUATOR_COG_API_KEY = "EVALUATOR_COG_API_KEY"
+    GITHUB_TOKEN          = "GITHUB_DASHBOARD_TOKEN"
+  }
+  ssm_optional_parameters = {
+    LOGGING_LEVEL   = "LOGGING_LEVEL"
+    SENTRY_DSN_COGS = "SENTRY_DSN_COGS"
+  }
+}
+
 # music-history-cog's function, deejay-cog's until the split
 # (ecosystem-standards ADR-0020). It kept deejay-cog's function name, so its
 # queue, alarms and the API's queue name did not change when it moved.
@@ -791,6 +829,15 @@ module "watcher" {
   # claimed, so such a file is taken in within the hour. A run that finds
   # the folder empty sends nothing.
   #
+  # music-history-cog's set sweep (process-new-files), hourly at minute 33,
+  # as well as whenever the dj-sets watcher sees a set: its repair pass
+  # (the TIDAL backfill and missing playlists), the daily re-match at its
+  # REMATCH_HOUR, SwingStation publishing and the playlist snapshots run
+  # every sweep, new files or not, and without a schedule they waited for
+  # the next upload. It is on the deejay queue, not the library queue, so
+  # it shares no minute with the library jobs; an empty folder is an idle
+  # run.
+  #
   # The API's quiet sweep of its own faults, hourly: watcher-cog's jobs.py
   # calls POST /v1/signals/api-faults/quiet-sweep, which closes each 502,
   # 503 or 504 Issue whose route has gone SIGNAL_FAULT_QUIET_HOURS (the
@@ -808,6 +855,10 @@ module "watcher" {
     "new-music-sweep" = {
       schedule_expression = "cron(53 * * * ? *)"
       event               = { job = "new-music-sweep" }
+    }
+    "process-new-files" = {
+      schedule_expression = "cron(33 * * * ? *)"
+      event               = { job = "process-new-files" }
     }
     "api-fault-quiet-sweep" = {
       schedule_expression = "cron(23 * * * ? *)"
@@ -1077,4 +1128,213 @@ resource "aws_iam_role_policy" "rotator_access_keys" {
       error_message = "A key of local.rotator_iam_users is not the name of the aws_iam_user it maps to."
     }
   }
+}
+
+# ── Development functions for the release check ─────────────────────────
+#
+# One development copy of each cog's worker, deployed from its repository's
+# dev branch and read by the pipeline's release check, which invokes it
+# directly (README, "Development environment for a cog"). Each mirrors its
+# production block's handler, runtime, size and queue type (FIFO or not, so
+# the development API's queue name matches), and differs in four ways:
+#
+#   - consume_queue = false: some of these cogs' Doppler dev values still
+#     match production's (Drive folders, the board, the rotator's inventory,
+#     paid keys), so none takes the development API's jobs. Those wait
+#     unread, and the function acts only on what the release check sends it.
+#   - no schedules: nothing in development runs on a clock.
+#   - no send_queues: it hands nothing on to another function.
+#   - no production-only environment: buckets, tokens and folder ids that
+#     name production's are left out, or replaced by the shared dev Drive
+#     tree's folder for the cog.
+#
+# Idle, each costs nothing.
+
+module "deejay_dev" {
+  source = "./modules/cog-worker"
+
+  create_repository    = false
+  github_repository_id = module.github_repo["music-history-cog"].repo_id
+
+  name                     = "deejay-dev"
+  deployment               = "development"
+  consume_queue            = false
+  github_repo              = "mini-app-polis/music-history-cog"
+  github_oidc_provider_arn = aws_iam_openid_connect_provider.github.arn
+  alert_email              = local.alert_email
+  api_base_url             = var.kaiano_api_dev_base_url
+  non_settings_names       = local.non_settings_names
+
+  handler      = "music_history_cog.worker.lambda_handler"
+  architecture = "x86_64"
+
+  timeout_seconds      = 600
+  memory_mb            = 2048
+  duration_alarm_ratio = 0.97
+
+  fifo                 = true
+  reserved_concurrency = 1
+  max_receive_count    = 3
+
+  # music-history-cog's folder in the shared dev Drive tree (INFRA-00005-15),
+  # in place of production's VirtualDJ history folder.
+  environment = {
+    SPOTIPY_REDIRECT_URI  = "http://127.0.0.1:8888/callback"
+    VDJ_HISTORY_FOLDER_ID = "1MqD6D1Q4eqZss79e0ejULyxLXeuZqHRn"
+  }
+
+  ssm_parameters          = module.deejay.doppler_required_names
+  ssm_optional_parameters = module.deejay.doppler_optional_names
+}
+
+module "transcription_dev" {
+  source = "./modules/cog-worker"
+
+  create_repository    = false
+  github_repository_id = module.transcription.repository_id
+
+  name                     = "transcription-dev"
+  deployment               = "development"
+  consume_queue            = false
+  github_repo              = "mini-app-polis/transcription-cog"
+  github_oidc_provider_arn = aws_iam_openid_connect_provider.github.arn
+  alert_email              = local.alert_email
+  api_base_url             = var.kaiano_api_dev_base_url
+  non_settings_names       = local.non_settings_names
+
+  handler      = "transcription_cog.worker.lambda_handler"
+  architecture = "arm64"
+
+  timeout_seconds = 900
+  memory_mb       = 512
+
+  fifo                 = true
+  reserved_concurrency = 1
+  max_receive_count    = 3
+
+  # No PLAUD_INTAKE_BUCKET: production's intake bucket is production's. The
+  # dev intake (address, bucket, folders) is INFRA-00005-16's.
+
+  ssm_parameters          = module.transcription.doppler_required_names
+  ssm_optional_parameters = module.transcription.doppler_optional_names
+}
+
+module "wiki_curator_dev" {
+  source = "./modules/cog-worker"
+
+  create_repository    = false
+  github_repository_id = module.wiki_curator.repository_id
+
+  name                     = "wiki-curator-dev"
+  deployment               = "development"
+  consume_queue            = false
+  github_repo              = "mini-app-polis/wiki-curator-cog"
+  github_oidc_provider_arn = aws_iam_openid_connect_provider.github.arn
+  alert_email              = local.alert_email
+  api_base_url             = var.kaiano_api_dev_base_url
+  non_settings_names       = local.non_settings_names
+
+  handler      = "wiki_curator_cog.worker.lambda_handler"
+  architecture = "arm64"
+
+  timeout_seconds = 900
+  memory_mb       = 1024
+
+  fifo              = true
+  max_concurrency   = 2
+  max_receive_count = 3
+
+  ssm_parameters          = module.wiki_curator.doppler_required_names
+  ssm_optional_parameters = module.wiki_curator.doppler_optional_names
+}
+
+module "task_manager_dev" {
+  source = "./modules/cog-worker"
+
+  create_repository    = false
+  github_repository_id = module.task_manager.repository_id
+
+  name                     = "task-manager-dev"
+  deployment               = "development"
+  consume_queue            = false
+  github_repo              = "mini-app-polis/task-manager-cog"
+  github_oidc_provider_arn = aws_iam_openid_connect_provider.github.arn
+  alert_email              = local.alert_email
+  api_base_url             = var.kaiano_api_dev_base_url
+  non_settings_names       = local.non_settings_names
+
+  handler      = "task_manager_cog.worker.lambda_handler"
+  architecture = "arm64"
+
+  timeout_seconds = 300
+  memory_mb       = 256
+
+  fifo                 = true
+  reserved_concurrency = 1
+  max_receive_count    = 3
+
+  # No sweep schedule: a development sweep would work the real board.
+
+  ssm_parameters          = module.task_manager.doppler_required_names
+  ssm_optional_parameters = module.task_manager.doppler_optional_names
+}
+
+module "task_refiner_dev" {
+  source = "./modules/cog-worker"
+
+  create_repository    = false
+  github_repository_id = module.task_refiner.repository_id
+
+  name                     = "task-refiner-dev"
+  deployment               = "development"
+  consume_queue            = false
+  github_repo              = "mini-app-polis/task-refiner-cog"
+  github_oidc_provider_arn = aws_iam_openid_connect_provider.github.arn
+  alert_email              = local.alert_email
+  api_base_url             = var.kaiano_api_dev_base_url
+  non_settings_names       = local.non_settings_names
+
+  handler      = "task_refiner_cog.worker.lambda_handler"
+  architecture = "arm64"
+
+  timeout_seconds   = 600
+  memory_mb         = 1024
+  max_receive_count = 1
+  max_concurrency   = 2
+
+  ssm_parameters          = module.task_refiner.doppler_required_names
+  ssm_optional_parameters = module.task_refiner.doppler_optional_names
+}
+
+module "rotator_dev" {
+  source = "./modules/cog-worker"
+
+  create_repository    = false
+  github_repository_id = module.rotator.repository_id
+
+  name                     = "rotator-dev"
+  deployment               = "development"
+  consume_queue            = false
+  github_repo              = "mini-app-polis/rotator-cog"
+  github_oidc_provider_arn = aws_iam_openid_connect_provider.github.arn
+  alert_email              = local.alert_email
+  api_base_url             = var.kaiano_api_dev_base_url
+  non_settings_names       = local.non_settings_names
+
+  handler      = "rotator_cog.worker.lambda_handler"
+  architecture = "arm64"
+
+  timeout_seconds = 900
+  memory_mb       = 256
+
+  fifo                 = true
+  reserved_concurrency = 1
+  max_receive_count    = 1
+
+  # No sweep schedules, and none of production's token parameters or the
+  # grants that read them (iam_rotator.tf): the development function can
+  # rotate nothing.
+
+  ssm_parameters          = module.rotator.doppler_required_names
+  ssm_optional_parameters = module.rotator.doppler_optional_names
 }

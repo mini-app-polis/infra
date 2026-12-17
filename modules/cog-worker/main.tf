@@ -305,7 +305,9 @@ resource "aws_lambda_function" "worker" {
 resource "aws_lambda_event_source_mapping" "jobs" {
   event_source_arn = aws_sqs_queue.jobs.arn
   function_name    = aws_lambda_function.worker.arn
-  enabled          = true
+  # Off only for a development block that must not act on the development
+  # API's jobs (var.consume_queue).
+  enabled = var.consume_queue
 
   # One job per invocation: the visibility-timeout arithmetic is per job.
   batch_size              = 1
@@ -384,6 +386,17 @@ data "aws_iam_policy_document" "deploy" {
     ]
     resources = [aws_lambda_function.worker.arn]
   }
+
+  # Development only: the pipeline's release check (stages-release-check in
+  # mini-app-polis/.github) runs on dev as this role and invokes the
+  # function on checked-in fixtures. Production's role never invokes.
+  dynamic "statement" {
+    for_each = local.production ? [] : [1]
+    content {
+      actions   = ["lambda:InvokeFunction"]
+      resources = [aws_lambda_function.worker.arn]
+    }
+  }
 }
 
 resource "aws_iam_role_policy" "deploy" {
@@ -436,6 +449,9 @@ resource "aws_cloudwatch_metric_alarm" "dlq_not_empty" {
 # dead-letter alarm cannot see this: nothing ever reaches it. Derived from
 # the same values as the redrive, so the two cannot drift apart.
 resource "aws_cloudwatch_metric_alarm" "queue_stalled" {
+  # A queue left unread on purpose (consume_queue = false) always stalls.
+  count = var.consume_queue ? 1 : 0
+
   alarm_name          = "${var.name}-queue-stalled"
   alarm_description   = "A job has waited longer than every retry could take, so nothing is consuming ${aws_sqs_queue.jobs.name}."
   namespace           = "AWS/SQS"
@@ -504,4 +520,11 @@ module "repository" {
   name                         = element(split("/", var.github_repo), 1)
   has_wiki                     = var.repository_settings.has_wiki
   default_workflow_permissions = var.repository_settings.default_workflow_permissions
+}
+
+# queue_stalled became conditional (consume_queue); every existing alarm
+# keeps its place as the one instance.
+moved {
+  from = aws_cloudwatch_metric_alarm.queue_stalled
+  to   = aws_cloudwatch_metric_alarm.queue_stalled[0]
 }

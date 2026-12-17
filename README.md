@@ -134,6 +134,13 @@ Which repository deploys which function:
 | `deejay-intake` | music-catalog-cog | `AWS_INTAKE_DEPLOY_ROLE_ARN`, `AWS_INTAKE_FUNCTION_NAME` |
 | `deejaytools-worker` | deejaytools-worker-cog | `AWS_DEPLOY_ROLE_ARN`, `AWS_FUNCTION_NAME` |
 | `deejaytools-worker-dev` (development) | deejaytools-worker-cog, from dev | `AWS_DEPLOY_ROLE_ARN_DEVELOPMENT`, `AWS_FUNCTION_NAME_DEVELOPMENT` |
+| `evaluator-dev` (development) | evaluator-cog, from dev | `AWS_DEPLOY_ROLE_ARN_DEVELOPMENT`, `AWS_FUNCTION_NAME_DEVELOPMENT` |
+| `deejay-dev` (development) | music-history-cog, from dev | `AWS_DEPLOY_ROLE_ARN_DEVELOPMENT`, `AWS_FUNCTION_NAME_DEVELOPMENT` |
+| `transcription-dev` (development) | transcription-cog, from dev | `AWS_DEPLOY_ROLE_ARN_DEVELOPMENT`, `AWS_FUNCTION_NAME_DEVELOPMENT` |
+| `wiki-curator-dev` (development) | wiki-curator-cog, from dev | `AWS_DEPLOY_ROLE_ARN_DEVELOPMENT`, `AWS_FUNCTION_NAME_DEVELOPMENT` |
+| `task-manager-dev` (development) | task-manager-cog, from dev | `AWS_DEPLOY_ROLE_ARN_DEVELOPMENT`, `AWS_FUNCTION_NAME_DEVELOPMENT` |
+| `task-refiner-dev` (development) | task-refiner-cog, from dev | `AWS_DEPLOY_ROLE_ARN_DEVELOPMENT`, `AWS_FUNCTION_NAME_DEVELOPMENT` |
+| `rotator-dev` (development) | rotator-cog, from dev | `AWS_DEPLOY_ROLE_ARN_DEVELOPMENT`, `AWS_FUNCTION_NAME_DEVELOPMENT` |
 | every other cog | the cog's own repository | `AWS_DEPLOY_ROLE_ARN`, `AWS_FUNCTION_NAME` |
 
 music-catalog-cog's three functions and music-history-cog's one kept
@@ -151,6 +158,67 @@ repository's Doppler `dev` config from `/mini-app-polis/<repository>/dev/`,
 and calls back to the development API as `KAIANO_API_BASE_URL_DEV`. The
 root's `development_cogs` output lists them, for the dev syncs and the
 `_DEVELOPMENT` deploy variables in `doppler/`.
+
+## Development environment for a cog
+
+Every cog gets enough in development to verify a release, not a full running
+copy of production. The reference is deejaytools-worker-cog
+(`module.deejaytools_worker_dev`). Each new cog gets the same five pieces:
+
+1. **A development block** in `cogs.tf`: a second `modules/cog-worker` block
+   with `deployment = "development"`, the name `<name>-dev`, the same
+   repository (`create_repository = false`), `api_base_url` pointing at the
+   development API, and the same `ssm_parameters`. Add it to the
+   `development_cogs` output in `outputs.tf`. `doppler/github.tf` then gives
+   the repository `AWS_DEPLOY_ROLE_ARN_DEVELOPMENT` and
+   `AWS_FUNCTION_NAME_DEVELOPMENT`. A development block has no schedules
+   and no `send_queues`. Where the cog's Doppler dev values still match
+   production's (Drive folders, the board, the rotator's inventory, paid
+   keys), it also sets `consume_queue = false`. The development API's jobs
+   then wait unread in its queue, and the function acts only on what the
+   release check sends it. A development block takes its parameter names
+   from the production block (`doppler_required_names`,
+   `doppler_optional_names`), so the two never drift.
+2. **Its Doppler dev config**: the repository's Doppler project's `dev`
+   config holds the same names as `prd`, with development's values (the
+   development API's key, dev Drive folders). It syncs to
+   `/mini-app-polis/<repository>/dev/` (see "Doppler layout"). Production data
+   is never referenced from `dev`.
+3. **The release-check role**: a development block's deploy role may also
+   invoke its function (`lambda:InvokeFunction`, development only). The
+   pipeline's release check runs on `dev` as that role, so
+   `release-check-role-arn` is the same `AWS_DEPLOY_ROLE_ARN_DEVELOPMENT`.
+   Production's deploy role never invokes.
+4. **The release check** in the cog's `ci.yml`: pass
+   `lambda-function-name-development`, `aws-role-arn-development`,
+   `release-check-role-arn` and `release-check-commands`
+   (mini-app-polis/.github README, "Release-check stage"). The commands invoke
+   the development function on checked-in fixtures and check the result. A
+   cog that reads Google Drive makes one real round trip through its folder in
+   the shared dev Drive tree. Everything else is stubbed: one real external
+   call per run, on the success path, and negative paths stay in mocked
+   tests. The check reports on the promotion pull request but never blocks it.
+5. **Its dev Drive folder**, for a cog that reads Drive: a subfolder of the
+   shared dev Drive tree, holding a couple of real samples, with its folder ids
+   in the repository's Doppler `dev` config under the names the cog already
+   reads.
+
+The shared dev Drive tree is a shared drive, so that files the dev service
+account uploads are owned by the drive. A person creates the shared drive
+`mini-app-polis dev` once and adds the dev service account as a Content
+manager.
+`scripts/dev_drive_tree.py` prints that account's email, then finds or
+creates one folder per cog at the drive's root and prints their ids. Running
+it again creates nothing new.
+
+```bash
+doppler run --project mini-app-polis-secrets --config dev -- uv run scripts/dev_drive_tree.py --whoami
+doppler run --project mini-app-polis-secrets --config dev -- \
+  uv run scripts/dev_drive_tree.py --drive-name "mini-app-polis dev" music-history-cog transcription-cog
+```
+
+An idle development function costs nothing. It only runs when the release
+check or the development API calls it.
 
 ## Lambda layers
 
