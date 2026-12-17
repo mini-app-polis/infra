@@ -61,4 +61,32 @@ run "cog_worker_development" {
     condition     = aws_lambda_function.worker.environment[0].variables["KAIANO_API_BASE_URL_DEV"] == "https://api.example.com" && !contains(keys(aws_lambda_function.worker.environment[0].variables), "KAIANO_API_BASE_URL")
     error_message = "A development function reads its API's URL as KAIANO_API_BASE_URL_DEV, and has no production URL."
   }
+
+  assert {
+    condition     = contains(flatten([for st in data.aws_iam_policy_document.deploy.statement : st.actions]), "lambda:InvokeFunction")
+    error_message = "A development function's deploy role may invoke it, for the pipeline's release check."
+  }
+}
+
+run "cog_worker_production_never_invokes" {
+  command = plan
+
+  module {
+    source = "./modules/cog-worker"
+  }
+
+  variables {
+    name                 = "example"
+    deployment           = "production"
+    github_repo          = "mini-app-polis/example-cog"
+    github_repository_id = 1
+    create_repository    = false
+    handler              = "example_cog.worker.lambda_handler"
+    max_concurrency      = 2
+  }
+
+  assert {
+    condition     = !contains(flatten([for st in data.aws_iam_policy_document.deploy.statement : st.actions]), "lambda:InvokeFunction")
+    error_message = "A production function's deploy role never invokes it."
+  }
 }

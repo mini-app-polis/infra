@@ -152,6 +152,46 @@ and calls back to the development API as `KAIANO_API_BASE_URL_DEV`. The
 root's `development_cogs` output lists them, for the dev syncs and the
 `_DEVELOPMENT` deploy variables in `doppler/`.
 
+## Development environment for a cog
+
+Every cog gets enough in development to verify a release, not a full running
+copy of production. The reference is deejaytools-worker-cog
+(`module.deejaytools_worker_dev`). Each new cog gets the same five pieces:
+
+1. **A development block** in `cogs.tf`: a second `modules/cog-worker` block
+   with `deployment = "development"`, the name `<name>-dev`, the same
+   repository (`create_repository = false`), `api_base_url` pointing at the
+   development API, and the same `ssm_parameters`. Add it to the
+   `development_cogs` output in `outputs.tf`. `doppler/github.tf` then gives
+   the repository `AWS_DEPLOY_ROLE_ARN_DEVELOPMENT` and
+   `AWS_FUNCTION_NAME_DEVELOPMENT`.
+2. **Its Doppler dev config**: the repository's Doppler project's `dev`
+   config holds the same names as `prd`, with development's values (the
+   development API's key, dev Drive folders). It syncs to
+   `/mini-app-polis/<repository>/dev/` (see "Doppler layout"). Production data
+   is never referenced from `dev`.
+3. **The release-check role**: a development block's deploy role may also
+   invoke its function (`lambda:InvokeFunction`, development only). The
+   pipeline's release check runs on `dev` as that role, so
+   `release-check-role-arn` is the same `AWS_DEPLOY_ROLE_ARN_DEVELOPMENT`.
+   Production's deploy role never invokes.
+4. **The release check** in the cog's `ci.yml`: pass
+   `lambda-function-name-development`, `aws-role-arn-development`,
+   `release-check-role-arn` and `release-check-commands`
+   (mini-app-polis/.github README, "Release-check stage"). The commands invoke
+   the development function on checked-in fixtures and check the result. A
+   cog that reads Google Drive makes one real round trip through its folder in
+   the shared dev Drive tree. Everything else is stubbed: one real external
+   call per run, on the success path, and negative paths stay in mocked
+   tests. The check reports on the promotion pull request but never blocks it.
+5. **Its dev Drive folder**, for a cog that reads Drive: a subfolder of the
+   shared dev Drive tree, holding a couple of real samples, with its folder ids
+   in the repository's Doppler `dev` config under the names the cog already
+   reads.
+
+An idle development function costs nothing. It only runs when the release
+check or the development API calls it.
+
 ## Lambda layers
 
 `layers.tf` holds the native binaries a function needs and its Python package

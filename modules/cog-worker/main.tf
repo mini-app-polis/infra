@@ -384,6 +384,17 @@ data "aws_iam_policy_document" "deploy" {
     ]
     resources = [aws_lambda_function.worker.arn]
   }
+
+  # Development only: the pipeline's release check (stages-release-check in
+  # mini-app-polis/.github) runs on dev as this role and invokes the
+  # function on checked-in fixtures. Production's role never invokes.
+  dynamic "statement" {
+    for_each = local.production ? [] : [1]
+    content {
+      actions   = ["lambda:InvokeFunction"]
+      resources = [aws_lambda_function.worker.arn]
+    }
+  }
 }
 
 resource "aws_iam_role_policy" "deploy" {
