@@ -62,6 +62,44 @@ module "evaluator" {
   }
 }
 
+# The same evaluator for development, deployed from evaluator-cog's dev
+# branch, reading its Doppler dev config and calling back to the development
+# API. It exists for the pipeline's release check (README, "Development
+# environment for a cog"), which sends it one deterministic evaluation. It
+# has no Anthropic settings, so development never makes a paid model call.
+# Idle, it costs nothing.
+module "evaluator_dev" {
+  source = "./modules/cog-worker"
+
+  create_repository    = false
+  github_repository_id = module.evaluator.repository_id
+
+  name                     = "evaluator-dev"
+  deployment               = "development"
+  github_repo              = "mini-app-polis/evaluator-cog"
+  github_oidc_provider_arn = aws_iam_openid_connect_provider.github.arn
+  alert_email              = local.alert_email
+  api_base_url             = var.kaiano_api_dev_base_url
+  non_settings_names       = local.non_settings_names
+
+  handler         = "evaluator_cog.adapters.lambda_worker.lambda_handler"
+  architecture    = "arm64"
+  timeout_seconds = 300
+  memory_mb       = 1024
+
+  # One release check at a time.
+  max_concurrency = 2
+
+  ssm_parameters = {
+    EVALUATOR_COG_API_KEY = "EVALUATOR_COG_API_KEY"
+    GITHUB_TOKEN          = "GITHUB_DASHBOARD_TOKEN"
+  }
+  ssm_optional_parameters = {
+    LOGGING_LEVEL   = "LOGGING_LEVEL"
+    SENTRY_DSN_COGS = "SENTRY_DSN_COGS"
+  }
+}
+
 # music-history-cog's function, deejay-cog's until the split
 # (ecosystem-standards ADR-0020). It kept deejay-cog's function name, so its
 # queue, alarms and the API's queue name did not change when it moved.

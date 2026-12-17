@@ -134,6 +134,7 @@ Which repository deploys which function:
 | `deejay-intake` | music-catalog-cog | `AWS_INTAKE_DEPLOY_ROLE_ARN`, `AWS_INTAKE_FUNCTION_NAME` |
 | `deejaytools-worker` | deejaytools-worker-cog | `AWS_DEPLOY_ROLE_ARN`, `AWS_FUNCTION_NAME` |
 | `deejaytools-worker-dev` (development) | deejaytools-worker-cog, from dev | `AWS_DEPLOY_ROLE_ARN_DEVELOPMENT`, `AWS_FUNCTION_NAME_DEVELOPMENT` |
+| `evaluator-dev` (development) | evaluator-cog, from dev | `AWS_DEPLOY_ROLE_ARN_DEVELOPMENT`, `AWS_FUNCTION_NAME_DEVELOPMENT` |
 | every other cog | the cog's own repository | `AWS_DEPLOY_ROLE_ARN`, `AWS_FUNCTION_NAME` |
 
 music-catalog-cog's three functions and music-history-cog's one kept

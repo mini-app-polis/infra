@@ -31,6 +31,7 @@ output "development_cogs" {
   description = "Per cog with a development function: the repository variables its development deploy reads, where to look when a job dead-letters, and its Doppler project, whose dev config syncs to Parameter Store (doppler/main.tf)."
   value = {
     for name, m in {
+      evaluator            = module.evaluator_dev
       "deejaytools-worker" = module.deejaytools_worker_dev
     } :
     name => {
