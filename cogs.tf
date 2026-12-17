@@ -829,6 +829,15 @@ module "watcher" {
   # claimed, so such a file is taken in within the hour. A run that finds
   # the folder empty sends nothing.
   #
+  # music-history-cog's set sweep (process-new-files), hourly at minute 33,
+  # as well as whenever the dj-sets watcher sees a set: its repair pass
+  # (the TIDAL backfill and missing playlists), the daily re-match at its
+  # REMATCH_HOUR, SwingStation publishing and the playlist snapshots run
+  # every sweep, new files or not, and without a schedule they waited for
+  # the next upload. It is on the deejay queue, not the library queue, so
+  # it shares no minute with the library jobs; an empty folder is an idle
+  # run.
+  #
   # The API's quiet sweep of its own faults, hourly: watcher-cog's jobs.py
   # calls POST /v1/signals/api-faults/quiet-sweep, which closes each 502,
   # 503 or 504 Issue whose route has gone SIGNAL_FAULT_QUIET_HOURS (the
@@ -846,6 +855,10 @@ module "watcher" {
     "new-music-sweep" = {
       schedule_expression = "cron(53 * * * ? *)"
       event               = { job = "new-music-sweep" }
+    }
+    "process-new-files" = {
+      schedule_expression = "cron(33 * * * ? *)"
+      event               = { job = "process-new-files" }
     }
     "api-fault-quiet-sweep" = {
       schedule_expression = "cron(23 * * * ? *)"
