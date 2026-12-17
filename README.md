@@ -231,6 +231,12 @@ consumer's live suite against development; each runs and reports in its
 own repository. Production gets only the smoke test, since the contract
 suites write data. The Railway cron services (db-ops) run in production only.
 
+The Pages sites need nothing more either. On a push to dev each deploys
+its dev branch and runs its `smoke` job against the development URL
+(`SITE_URL_DEVELOPMENT`), and some also run their own e2e or contract suite
+there. Like every check after the pipeline, these report on the promotion
+pull request without blocking it.
+
 An idle development function costs nothing. It only runs when the release
 check or the development API calls it.
 
