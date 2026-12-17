@@ -1150,6 +1150,15 @@ resource "aws_iam_role_policy" "rotator_access_keys" {
 #
 # Idle, each costs nothing.
 
+locals {
+  # Required in production, optional in development: credentials a
+  # development function never uses (it makes no paid model call and never
+  # works the board), and that development's vault leaves empty. A
+  # development block moves them from its required parameters to its
+  # optional ones, so its function still starts without them.
+  development_optional_names = ["ANTHROPIC_API_KEY", "ASANA_ACCESS_TOKEN", "OPENAI_API_KEY"]
+}
+
 module "deejay_dev" {
   source = "./modules/cog-worker"
 
@@ -1215,8 +1224,14 @@ module "transcription_dev" {
   # No PLAUD_INTAKE_BUCKET: production's intake bucket is production's. The
   # dev intake (address, bucket, folders) is INFRA-00005-16's.
 
-  ssm_parameters          = module.transcription.doppler_required_names
-  ssm_optional_parameters = module.transcription.doppler_optional_names
+  ssm_parameters = {
+    for name, source in module.transcription.doppler_required_names : name => source
+    if !contains(local.development_optional_names, name)
+  }
+  ssm_optional_parameters = merge(module.transcription.doppler_optional_names, {
+    for name, source in module.transcription.doppler_required_names : name => source
+    if contains(local.development_optional_names, name)
+  })
 }
 
 module "wiki_curator_dev" {
@@ -1244,8 +1259,14 @@ module "wiki_curator_dev" {
   max_concurrency   = 2
   max_receive_count = 3
 
-  ssm_parameters          = module.wiki_curator.doppler_required_names
-  ssm_optional_parameters = module.wiki_curator.doppler_optional_names
+  ssm_parameters = {
+    for name, source in module.wiki_curator.doppler_required_names : name => source
+    if !contains(local.development_optional_names, name)
+  }
+  ssm_optional_parameters = merge(module.wiki_curator.doppler_optional_names, {
+    for name, source in module.wiki_curator.doppler_required_names : name => source
+    if contains(local.development_optional_names, name)
+  })
 }
 
 module "task_manager_dev" {
@@ -1275,8 +1296,14 @@ module "task_manager_dev" {
 
   # No sweep schedule: a development sweep would work the real board.
 
-  ssm_parameters          = module.task_manager.doppler_required_names
-  ssm_optional_parameters = module.task_manager.doppler_optional_names
+  ssm_parameters = {
+    for name, source in module.task_manager.doppler_required_names : name => source
+    if !contains(local.development_optional_names, name)
+  }
+  ssm_optional_parameters = merge(module.task_manager.doppler_optional_names, {
+    for name, source in module.task_manager.doppler_required_names : name => source
+    if contains(local.development_optional_names, name)
+  })
 }
 
 module "task_refiner_dev" {
@@ -1302,8 +1329,14 @@ module "task_refiner_dev" {
   max_receive_count = 1
   max_concurrency   = 2
 
-  ssm_parameters          = module.task_refiner.doppler_required_names
-  ssm_optional_parameters = module.task_refiner.doppler_optional_names
+  ssm_parameters = {
+    for name, source in module.task_refiner.doppler_required_names : name => source
+    if !contains(local.development_optional_names, name)
+  }
+  ssm_optional_parameters = merge(module.task_refiner.doppler_optional_names, {
+    for name, source in module.task_refiner.doppler_required_names : name => source
+    if contains(local.development_optional_names, name)
+  })
 }
 
 module "rotator_dev" {
