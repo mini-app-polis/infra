@@ -22,6 +22,11 @@ override_data {
       cogs              = {}
       ci_roles          = {}
       development_cogs  = {}
+      rotator_doppler_oidc = {
+        issuer   = "https://00000000-0000-0000-0000-000000000000.tokens.sts.global.api.aws"
+        audience = "https://api.doppler.com"
+        role_arn = "arn:aws:iam::123456789012:role/rotator-worker"
+      }
       watcher = {
         AWS_DEPLOY_ROLE_ARN = "arn:aws:iam::123456789012:role/watcher-deploy"
         AWS_FUNCTION_NAME   = "watcher-worker"
@@ -70,5 +75,24 @@ run "doppler_oidc_identities" {
   assert {
     condition     = alltrue([for name in ["DOPPLER_TERRAFORM_IDENTITY", "DOPPLER_PAGES_IDENTITY"] : contains(keys(doppler_secret.github), "infra/${name}")])
     error_message = "An identity does not reach infra's Actions variables."
+  }
+
+  assert {
+    condition = (
+      doppler_service_account_identity.rotator_aws.config_oidc[0].discovery_url == "https://00000000-0000-0000-0000-000000000000.tokens.sts.global.api.aws"
+      && anytrue([for c in doppler_service_account_identity.rotator_aws.config_oidc[0].claims : c.key == "sub" && c.values == toset(["arn:aws:iam::123456789012:role/rotator-worker"])])
+      && anytrue([for c in doppler_service_account_identity.rotator_aws.config_oidc[0].claims : c.key == "aud" && c.values == toset(["https://api.doppler.com"])])
+    )
+    error_message = "The rotator identity trusts something other than the account's STS issuer for the rotator worker's role."
+  }
+
+  assert {
+    condition     = doppler_project_member_service_account.rotator.project == "mini-app-polis-secrets" && doppler_project_member_service_account.rotator.environments == toset(["prd", "dev"]) && doppler_service_account.rotator.workplace_role == "no_access"
+    error_message = "The rotator account reaches more than mini-app-polis-secrets prd and dev."
+  }
+
+  assert {
+    condition     = doppler_secret.rotator_identity.project == "rotator-cog" && doppler_secret.rotator_identity.config == "prd" && doppler_secret.rotator_identity.name == "ROTATOR_DOPPLER_IDENTITY"
+    error_message = "The rotator identity's id does not reach the worker's parameter."
   }
 }

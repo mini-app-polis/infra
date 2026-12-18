@@ -22,6 +22,17 @@ locals {
   alert_email = data.aws_ssm_parameter.alert_email.value
 }
 
+# ── Outbound identity federation ─────────────────────────────────────────
+
+# Lets a role this account grants sts:GetWebIdentityToken ask STS for a
+# signed token that names it, for a service outside AWS to trust in place of
+# a stored credential. The account's issuer, issuer_identifier, serves the
+# discovery document and keys those services verify the token with. Only
+# the rotator's role is granted the call (cogs.tf); its Doppler identity
+# trusts this issuer (doppler/oidc.tf). Destroying this disables the
+# feature for the whole account.
+resource "aws_iam_outbound_web_identity_federation" "this" {}
+
 # ── Budget ───────────────────────────────────────────────────────────────
 
 resource "aws_budgets_budget" "monthly" {

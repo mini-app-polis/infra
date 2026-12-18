@@ -5,7 +5,8 @@ one Terraform root with one state:
 
 - `state.tf` — the bucket this repository's own state lives in
 - `account.tf` — one-per-account resources: the budget, the GitHub OIDC
-  provider, and the API's producer user
+  provider, outbound identity federation (STS tokens for services outside
+  AWS), and the API's producer user
 - `doppler.tf` — the role Doppler assumes to sync secrets into Parameter
   Store
 - `ci.tf` — the roles this repository's workflow plans and applies with
@@ -416,7 +417,13 @@ the root's AdministratorAccess apply role. The nightly drift check reads
 the Pages values the same way, as `infra-pages-read` (a viewer of
 `mini-app-polis-pages` / `prd` only), through `DOPPLER_PAGES_IDENTITY`, and
 so do the canonical pipeline's plan and apply (its `doppler-identity`
-input). Terraform does not write the references
+input). The rotator worker reaches the vault without a stored token too: its
+role asks STS for a token naming it (outbound identity federation,
+`account.tf`), which the `rotator` service account's identity trusts
+(`doppler/oidc.tf`), and trades it for a token of that account, a
+collaborator on `mini-app-polis-secrets` prd and dev. The identity's id
+reaches the worker through `rotator-cog` / `prd` as
+`ROTATOR_DOPPLER_IDENTITY`. Terraform does not write the references
 themselves, since a `doppler_secret` resource keeps the value its reference
 resolves to in state. `scripts/doppler_references.py` writes them from
 `doppler/`'s `references` output.

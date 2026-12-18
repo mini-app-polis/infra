@@ -21,6 +21,11 @@ override_data {
       cogs              = {}
       ci_roles          = {}
       development_cogs  = {}
+      rotator_doppler_oidc = {
+        issuer   = "https://00000000-0000-0000-0000-000000000000.tokens.sts.global.api.aws"
+        audience = "https://api.doppler.com"
+        role_arn = "arn:aws:iam::123456789012:role/rotator-worker"
+      }
       watcher = {
         AWS_DEPLOY_ROLE_ARN = "arn:aws:iam::123456789012:role/watcher-deploy"
         AWS_FUNCTION_NAME   = "watcher-worker"
