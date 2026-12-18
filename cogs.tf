@@ -172,8 +172,9 @@ module "deejay" {
 
   # The new-music intake's and the library's folders (FX Music's too), the identify,
   # backfill, reconcile and sync chunks, the backfill's skip list, the
-  # scan's listing budget, and where every music flow keeps its run records
-  # (deejay-cog ADR-0007, ADR-0008). The steps' modes are the API's feature
+  # scan's listing budget, where every music flow keeps its run records
+  # (deejay-cog ADR-0007, ADR-0008), and how far back the set playlists'
+  # and SwingStation's backfills reach. The steps' modes are the API's feature
   # flags, not settings (deejay-cog ADR-0008).
   ssm_optional_parameters = {
     FX_LIBRARY_ROOT_FOLDER_ID       = "FX_LIBRARY_ROOT_FOLDER_ID"
@@ -193,11 +194,14 @@ module "deejay" {
     NEW_MUSIC_ORIGINALS_FOLDER_ID   = "NEW_MUSIC_ORIGINALS_FOLDER_ID"
     NEW_MUSIC_REVIEW_FOLDER_ID      = "NEW_MUSIC_REVIEW_FOLDER_ID"
     SENTRY_DSN_COGS                 = "SENTRY_DSN_COGS"
+    SPOTIFY_BACKFILL_FROM           = "SPOTIFY_BACKFILL_FROM"
     SPOTIFY_RADIO_PLAYLIST_ID       = "SPOTIFY_RADIO_PLAYLIST_ID"
     SPOTIPY_CLIENT_ID               = "SPOTIPY_CLIENT_ID"
     SPOTIPY_CLIENT_SECRET           = "SPOTIPY_CLIENT_SECRET"
     SPOTIPY_REFRESH_TOKEN           = "SPOTIPY_REFRESH_TOKEN"
     SWINGSTATION_API_KEY            = "SWINGSTATION_API_KEY"
+    SWINGSTATION_BACKFILL_FROM      = "SWINGSTATION_BACKFILL_FROM"
+    TIDAL_BACKFILL_FROM             = "TIDAL_BACKFILL_FROM"
     TIDAL_CLIENT_ID                 = "TIDAL_CLIENT_ID"
     TIDAL_CLIENT_SECRET             = "TIDAL_CLIENT_SECRET"
     TIDAL_RADIO_PLAYLIST_ID         = "TIDAL_RADIO_PLAYLIST_ID"
