@@ -156,7 +156,7 @@ locals {
       build_command       = "npm run build"
       compatibility_date  = "2026-12-14"
       compatibility_flags = []
-      # Deployed by the canonical pipeline. The page reads no build values.
+      # Deployed by the canonical pipeline, which bakes in its build values.
       production_env = {}
       preview_env    = {}
     }
