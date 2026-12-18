@@ -179,7 +179,9 @@ locals {
         # The project token its settings redeploy uses, production only.
         "RAILWAY_REDEPLOY_TOKEN",
         # music-history-cog's and music-catalog-cog's own runs channel
-        # (deejay-cog-runs), production only.
+        # (deejay-cog-runs) and the deejay data changes' own activity
+        # channel (deejay-cog-activity), production only.
+        "DEEJAY_COG_DISCORD_WEBHOOK_URL_ACTIVITY",
         "DEEJAY_COG_DISCORD_WEBHOOK_URL_RUNS",
       ])
       # Development's API address is suffixed _DEV (mini_app_polis.environment),
