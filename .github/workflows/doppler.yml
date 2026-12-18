@@ -19,10 +19,9 @@ name: doppler
 # Doppler access is the infra-doppler service account, which manages every
 # project, so it reads every secret too: a short-lived token traded for
 # GitHub's OIDC token, which its identity accepts only from this
-# repository's production environment (doppler/oidc.tf), or, until the
-# identity's variable exists, the stored DOPPLER_TOKEN_TERRAFORM, a
-# production environment secret. Only this job reads it, and the
-# environment deploys only from main, as the root's apply does.
+# repository's production environment (doppler/oidc.tf). Only this job
+# runs there, and the environment deploys only from main, as the root's
+# apply does.
 on:
   workflow_call:
   workflow_dispatch:
@@ -65,33 +64,28 @@ jobs:
           aws-region: ${{ vars.AWS_REGION }}
 
       # A short-lived Doppler token for this run: GitHub's OIDC token traded
-      # for a token of the infra-doppler identity (doppler/oidc.tf), or the stored
-      # DOPPLER_TOKEN_TERRAFORM while the identity's variable is unset.
+      # for a token of the infra-doppler identity (doppler/oidc.tf).
       - name: Doppler token
         env:
           IDENTITY: ${{ vars.DOPPLER_TERRAFORM_IDENTITY }}
-          STORED: ${{ secrets.DOPPLER_TOKEN_TERRAFORM }}
         run: |
           set -euo pipefail
-          if [ -n "${IDENTITY}" ]; then
-            jwt="$(curl -fsS -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
-              "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=https://api.doppler.com" | jq -r .value)"
-            echo "::add-mask::${jwt}"
-            token="$(jq -n --arg identity "${IDENTITY}" --arg token "${jwt}" '{identity: $identity, token: $token}' \
-              | curl -fsS -X POST https://api.doppler.com/v3/auth/oidc -H "Content-Type: application/json" --data-binary @- \
-              | jq -r .token)"
-            how="OIDC identity"
-          else
-            token="${STORED}"
-            how="stored DOPPLER_TOKEN_TERRAFORM"
+          if [ -z "${IDENTITY}" ]; then
+            echo "::error::No Doppler identity: the Actions variable DOPPLER_TERRAFORM_IDENTITY is unset (doppler/oidc.tf)."
+            exit 1
           fi
+          jwt="$(curl -fsS -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=https://api.doppler.com" | jq -r .value)"
+          echo "::add-mask::${jwt}"
+          token="$(jq -n --arg identity "${IDENTITY}" --arg token "${jwt}" '{identity: $identity, token: $token}' \
+            | curl -fsS -X POST https://api.doppler.com/v3/auth/oidc -H "Content-Type: application/json" --data-binary @- \
+            | jq -r .token)"
           if [ -z "${token}" ] || [ "${token}" = "null" ]; then
-            echo "::error::No Doppler token: set DOPPLER_TERRAFORM_IDENTITY or DOPPLER_TOKEN_TERRAFORM."
+            echo "::error::Doppler gave no token for the infra-doppler identity."
             exit 1
           fi
           echo "::add-mask::${token}"
           echo "DOPPLER_TOKEN=${token}" >> "$GITHUB_ENV"
-          echo "- Doppler: ${how}" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Plan, guard and apply doppler/
         env:

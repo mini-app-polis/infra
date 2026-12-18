@@ -408,21 +408,22 @@ which manages every project. The job trades GitHub's OIDC token for a
 short-lived token of that account's identity (`doppler/oidc.tf`), which
 accepts only this repository's `production` environment, pinned by the
 repository's immutable ids as the AWS roles are; its id reaches the
-workflow as the Actions variable `DOPPLER_TERRAFORM_IDENTITY`. Until that
-variable exists, it uses the stored `DOPPLER_TOKEN_TERRAFORM`, a production
-environment secret only that job reads. On Doppler's Team plan any role that
+workflow as the Actions variable `DOPPLER_TERRAFORM_IDENTITY`. No Doppler
+token is stored for it. On Doppler's Team plan any role that
 can see a project can read its secrets, so this access reads the whole
 vault; the control is the environment, which deploys only from main, as for
 the root's AdministratorAccess apply role. The nightly drift check reads
 the Pages values the same way, as `infra-pages-read` (a viewer of
-`mini-app-polis-pages` / `prd` only), through `DOPPLER_PAGES_IDENTITY`. Terraform does not write the references
+`mini-app-polis-pages` / `prd` only), through `DOPPLER_PAGES_IDENTITY`, and
+so do the canonical pipeline's plan and apply (its `doppler-identity`
+input). Terraform does not write the references
 themselves, since a `doppler_secret` resource keeps the value its reference
 resolves to in state. `scripts/doppler_references.py` writes them from
 `doppler/`'s `references` output.
 
 The same steps from the workstation, with the owner's Doppler login, are
-for bootstrapping the token itself (it reaches GitHub through `doppler/`)
-and for when CI cannot run:
+for bootstrapping the identities themselves (their ids reach GitHub through
+`doppler/`) and for when CI cannot run:
 
 ```bash
 export AWS_PROFILE=miniapppolis
@@ -617,8 +618,9 @@ and kept in Doppler:
 
 `TERRAFORM_PLAN_ENV` and `TERRAFORM_APPLY_ENV` are the canonical
 pipeline's: one `NAME=value` a line, composed in `doppler/github.tf` from
-the same vault values, with `DOPPLER_TOKEN` (`DOPPLER_TOKEN_PAGES`) in both
-and `INFRA_APPLY_API_KEY` in the apply's.
+the same vault values, with `INFRA_APPLY_API_KEY` in the apply's. Their
+`DOPPLER_TOKEN` is traded for GitHub's OIDC token as `infra-pages-read`
+(the pipeline's `doppler-identity` input), not stored.
 
 Account permissions: Account Settings, Account Rulesets, Account Filter
 Lists, Bulk URL Redirects, Cloudflare Pages, Workers Scripts, Hyperdrive,

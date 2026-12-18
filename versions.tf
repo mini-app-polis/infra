@@ -45,8 +45,8 @@ provider "aws" {
 # apply job (see .github/workflows/ci.yml and cloudflare.tf).
 provider "cloudflare" {}
 
-# Read-only. The token comes from DOPPLER_TOKEN in the environment: a
-# service token scoped to mini-app-polis-pages / prd, the config that holds
+# Read-only. The token comes from DOPPLER_TOKEN in the environment: in CI,
+# infra-pages-read's, a viewer of mini-app-polis-pages / prd, the config that holds
 # only the Pages sites' public build values (see cloudflare_pages_sites.tf).
 provider "doppler" {}
 
