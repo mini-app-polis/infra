@@ -123,10 +123,9 @@ jobs:
       contents: read
       id-token: write
       pull-requests: read
-    # Its one secret, DOPPLER_TOKEN_TERRAFORM, is a production environment
-    # secret. The called job runs in that environment, but a called workflow
-    # sees only the secrets its caller passes, so they are inherited, as for
-    # the pipeline above.
+    # It runs in the production environment, whose OIDC subject its Doppler
+    # identity accepts. A called workflow sees only the secrets its caller
+    # passes, so they are inherited, as for the pipeline above.
     uses: ./.github/workflows/doppler.yml
     secrets: inherit
 

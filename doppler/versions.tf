@@ -9,8 +9,8 @@ terraform {
   }
 }
 
-# The token comes from DOPPLER_TOKEN in the environment: in CI,
-# DOPPLER_TOKEN_TERRAFORM, a production environment secret only
-# .github/workflows/doppler.yml reads; on the workstation, the owner's own
-# CLI login. See README.md, "Doppler layout".
+# The token comes from DOPPLER_TOKEN in the environment: in CI, a short-lived
+# token of the infra-doppler service account that
+# .github/workflows/doppler.yml trades GitHub's OIDC token for (oidc.tf); on
+# the workstation, the owner's own CLI login. See README.md, "Doppler layout".
 provider "doppler" {}

@@ -143,18 +143,17 @@ locals {
   # (sync key → secret name → env name → vault source). The canonical
   # pipeline's terraform-infra profile reads its provider tokens this way:
   # TERRAFORM_PLAN_ENV as a repository secret, TERRAFORM_APPLY_ENV as a
-  # `production` environment secret.
+  # `production` environment secret. Its Doppler token is not among them:
+  # the pipeline trades GitHub's OIDC token for one (oidc.tf).
   github_composites = {
     "infra" = {
       TERRAFORM_PLAN_ENV = {
         CLOUDFLARE_API_TOKEN = "prd.CLOUDFLARE_API_TOKEN_READ"
-        DOPPLER_TOKEN        = "prd.DOPPLER_TOKEN_PAGES"
       }
     }
     "infra/production" = {
       TERRAFORM_APPLY_ENV = {
         CLOUDFLARE_API_TOKEN = "prd.CLOUDFLARE_API_TOKEN"
-        DOPPLER_TOKEN        = "prd.DOPPLER_TOKEN_PAGES"
         INFRA_APPLY_API_KEY  = "prd.INFRA_APPLY_API_KEY"
       }
     }
@@ -261,7 +260,6 @@ locals {
         # canonical pipeline's (TERRAFORM_PLAN_*).
         secrets = {
           CLOUDFLARE_API_TOKEN_READ      = "prd.CLOUDFLARE_API_TOKEN_READ"
-          DOPPLER_TOKEN_PAGES            = "prd.DOPPLER_TOKEN_PAGES"
           INFRA_READ_APP_CLIENT_ID       = "prd.INFRA_READ_APP_CLIENT_ID"
           INFRA_READ_APP_PRIVATE_KEY     = "prd.INFRA_READ_APP_PRIVATE_KEY"
           TERRAFORM_PLAN_APP_CLIENT_ID   = "prd.INFRA_READ_APP_CLIENT_ID"
@@ -282,7 +280,6 @@ locals {
         # canonical pipeline's (TERRAFORM_APPLY_*).
         secrets = {
           CLOUDFLARE_API_TOKEN            = "prd.CLOUDFLARE_API_TOKEN"
-          DOPPLER_TOKEN_TERRAFORM         = "prd.DOPPLER_TOKEN_TERRAFORM"
           INFRA_APPLY_API_KEY             = "prd.INFRA_APPLY_API_KEY"
           INFRA_WRITE_APP_CLIENT_ID       = "prd.INFRA_WRITE_APP_CLIENT_ID"
           INFRA_WRITE_APP_PRIVATE_KEY     = "prd.INFRA_WRITE_APP_PRIVATE_KEY"

@@ -1,9 +1,10 @@
 # The Pages sites whose build variables Terraform owns.
 #
 # Doppler is where every value is edited. Terraform reads them from a
-# Doppler project of their own, mini-app-polis-pages / prd, with a read-only
-# service token scoped to it (the GitHub secret DOPPLER_TOKEN_PAGES,
-# exported as DOPPLER_TOKEN). Each secret there is a reference to the value
+# Doppler project of their own, mini-app-polis-pages / prd, as the
+# infra-pages-read service account, a viewer of that config alone: in CI a
+# short-lived token traded for GitHub's OIDC token (doppler/oidc.tf),
+# exported as DOPPLER_TOKEN. Each secret there is a reference to the value
 # in mini-app-polis-settings, so a value is still edited in one place.
 #
 # Why a project of its own: a data source's result is written to state, the
