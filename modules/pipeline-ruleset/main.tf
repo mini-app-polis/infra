@@ -1,7 +1,11 @@
 # The organisation ruleset that holds the default branch of every
 # repository on the canonical pipeline: a change reaches it only through a
-# pull request (no review: the organisation has one member), and only once
-# the pipeline's required workflow has passed on it. required.yml runs from
+# pull request (no approving review: the organisation has one member), only
+# once every review conversation on it is resolved, and only once the
+# pipeline's required workflow has passed on it. The reviewer posts each
+# finding on a promote as a review thread, so an open finding holds the
+# promote until it is resolved: the suggestion applied, a fix pushed, or
+# rejected with a reply. required.yml runs from
 # mini-app-polis/.github at the current major's tag, in the target
 # repository, so the repository cannot remove or edit it.
 #
@@ -56,7 +60,8 @@ resource "github_organization_ruleset" "this" {
 
   rules {
     pull_request {
-      required_approving_review_count = 0
+      required_approving_review_count   = 0
+      required_review_thread_resolution = true
     }
 
     required_workflows {
