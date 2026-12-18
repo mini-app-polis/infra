@@ -178,6 +178,9 @@ locals {
         "TIDAL_OWNER_USER_ID",
         # The project token its settings redeploy uses, production only.
         "RAILWAY_REDEPLOY_TOKEN",
+        # music-history-cog's and music-catalog-cog's own runs channel
+        # (deejay-cog-runs), production only.
+        "DEEJAY_COG_DISCORD_WEBHOOK_URL_RUNS",
       ])
       # Development's API address is suffixed _DEV (mini_app_polis.environment),
       # and the development-only machine is keyed here alone.

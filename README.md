@@ -724,7 +724,9 @@ difference, kept where a repository's workflows ask for write themselves.
 **The pipeline's organisation ruleset.** `pipeline-main`
 (`rulesets/`, `modules/pipeline-ruleset`) holds the default
 branch of every repository on the canonical pipeline: a change arrives only
-by pull request (no review), and only once `required.yml` from
+by pull request (no approving review), only once every review
+conversation on it is resolved, so the reviewer's findings on a promote
+hold it until each is resolved, and only once `required.yml` from
 mini-app-polis/.github, at the current major's tag, has passed on it. That
 workflow runs the shared secret scan, dependency audit and static analysis
 in the target repository, which cannot remove or edit it. Which
