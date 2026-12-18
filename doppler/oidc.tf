@@ -1,9 +1,10 @@
-# Doppler access from this repository's GitHub Actions by OIDC, in place of
-# stored Doppler tokens. A job asks GitHub for an OIDC token with the
-# audience below, and Doppler's /v3/auth/oidc trades it for a short-lived
-# token of the identity whose claims it matches. The workflows read each
-# identity's id from an Actions variable (github.tf, the infra target's
-# literals) and keep using the stored token while the variable is unset.
+# Doppler access by OIDC, in place of stored Doppler tokens. A workload asks
+# its platform for an OIDC token with the audience below, and Doppler's
+# /v3/auth/oidc trades it for a short-lived token of the identity whose
+# claims it matches.
+#
+# From this repository's GitHub Actions, which read each identity's id from
+# an Actions variable (github.tf, the infra target's literals):
 #
 #   infra-doppler (admin, made by hand)  manages every project, config and
 #     sync: doppler.yml's apply, only in the `production` environment.
@@ -13,6 +14,11 @@
 # The subject is pinned to this repository by its immutable ids, as the AWS
 # roles are (ci.tf): a repository recreated under the same name gets a new
 # id and matches nothing here.
+#
+# From AWS, by the account's outbound identity federation (account.tf):
+#
+#   rotator  reads and writes mini-app-polis-secrets / prd and dev, the
+#     values rotator-cog rotates, from the rotator worker's role alone.
 
 locals {
   github_oidc_issuer    = "https://token.actions.githubusercontent.com"
@@ -82,6 +88,50 @@ resource "doppler_service_account_identity" "infra_pages_read_github" {
       ]
     }
   }
+}
+
+# The rotator: STS signs a token naming the worker's role (sub, its role
+# ARN) for Doppler's audience, and this identity trusts the account's issuer
+# for that role alone. Its id reaches the worker through the rotator-cog
+# project's prd config, whose sync puts it in Parameter Store (the root's
+# cogs.tf, rotator_doppler_identity_parameter); not a secret.
+resource "doppler_service_account" "rotator" {
+  name           = "rotator"
+  workplace_role = "no_access"
+}
+
+resource "doppler_project_member_service_account" "rotator" {
+  project              = local.vault_secrets
+  service_account_slug = doppler_service_account.rotator.slug
+  role                 = "collaborator"
+  environments         = ["prd", "dev"]
+}
+
+resource "doppler_service_account_identity" "rotator_aws" {
+  service_account_slug = doppler_service_account.rotator.slug
+  name                 = "rotator worker, AWS STS"
+  # A rotation's job runs up to Lambda's 15 minutes; a token is traded per job.
+  ttl_seconds = local.doppler_oidc_ttl_seconds
+
+  config_oidc {
+    discovery_url = local.root.rotator_doppler_oidc.issuer
+    claims_type   = "exact"
+    claims {
+      key    = "aud"
+      values = [local.root.rotator_doppler_oidc.audience]
+    }
+    claims {
+      key    = "sub"
+      values = [local.root.rotator_doppler_oidc.role_arn]
+    }
+  }
+}
+
+resource "doppler_secret" "rotator_identity" {
+  project = "rotator-cog"
+  config  = "prd"
+  name    = "ROTATOR_DOPPLER_IDENTITY"
+  value   = doppler_service_account_identity.rotator_aws.slug
 }
 
 output "doppler_oidc_identities" {

@@ -958,8 +958,11 @@ module "task_refiner" {
 }
 
 # Rotates the fleet's secrets and records each rotation (rotator-cog). It
-# writes new values into Doppler, so it holds Doppler tokens of its own,
-# one per config it rotates, kept outside the prefix Doppler syncs (below).
+# writes new values into Doppler as the rotator Doppler service account:
+# its role asks STS for a token naming it, which that account's identity
+# trusts (doppler/oidc.tf), and trades it for a short-lived Doppler token.
+# Until the identity's id is in place it uses the stored Doppler tokens,
+# one per config, kept outside the prefix Doppler syncs (below).
 # The API enqueues its jobs through the producer's `*-jobs` grant
 # (account.tf), as for every cog.
 module "rotator" {
@@ -1004,9 +1007,10 @@ module "rotator" {
     }
   }
 
-  # Where its Doppler and Railway tokens are: the names only, never the
-  # values.
+  # Where its Doppler identity and its Doppler and Railway tokens are: the
+  # names only, never the values.
   environment = {
+    DOPPLER_IDENTITY_PARAMETER  = local.rotator_doppler_identity_parameter
     DOPPLER_TOKEN_PRD_PARAMETER = local.rotator_doppler_token_parameters.prd
     DOPPLER_TOKEN_DEV_PARAMETER = local.rotator_doppler_token_parameters.dev
     RAILWAY_TOKEN_PRD_PARAMETER = local.rotator_railway_token_parameters.prd
@@ -1065,6 +1069,16 @@ locals {
   # permission is Turnstile Sites: Edit. A value of the rotator's own, like
   # the Railway tokens, read by path when it rotates.
   rotator_cloudflare_turnstile_token_parameter = "/mini-app-polis/rotator-cog/prd/ROTATOR_CLOUDFLARE_TURNSTILE_TOKEN"
+
+  # The id of the Doppler identity it trades STS tokens at, which
+  # doppler/oidc.tf writes into the rotator-cog project's prd config, whose
+  # sync puts it here. Not a secret. Empty or missing, the worker uses the
+  # stored tokens above.
+  rotator_doppler_identity_parameter = "/mini-app-polis/rotator-cog/prd/ROTATOR_DOPPLER_IDENTITY"
+
+  # What its STS tokens may say: Doppler's audience, ES384, five minutes.
+  # The Doppler identity matches the same audience.
+  rotator_doppler_oidc_audience = "https://api.doppler.com"
 }
 
 # Those parameters, by name, and nothing else outside the module's own
@@ -1077,10 +1091,37 @@ data "aws_iam_policy_document" "rotator_doppler_token" {
       for name in concat(
         values(local.rotator_doppler_token_parameters),
         values(local.rotator_railway_token_parameters),
-        [local.rotator_cloudflare_turnstile_token_parameter],
+        [local.rotator_cloudflare_turnstile_token_parameter, local.rotator_doppler_identity_parameter],
       ) :
       "arn:aws:ssm:${var.region}:${data.aws_caller_identity.current.account_id}:parameter${name}"
     ]
+  }
+
+  # A token naming its role, for Doppler alone. The Null check: ForAllValues
+  # holds when the request names no audience at all.
+  statement {
+    actions   = ["sts:GetWebIdentityToken"]
+    resources = ["*"]
+    condition {
+      test     = "ForAllValues:StringEquals"
+      variable = "sts:IdentityTokenAudience"
+      values   = [local.rotator_doppler_oidc_audience]
+    }
+    condition {
+      test     = "Null"
+      variable = "sts:IdentityTokenAudience"
+      values   = ["false"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "sts:SigningAlgorithm"
+      values   = ["ES384"]
+    }
+    condition {
+      test     = "NumericLessThanEquals"
+      variable = "sts:DurationSeconds"
+      values   = ["300"]
+    }
   }
 }
 

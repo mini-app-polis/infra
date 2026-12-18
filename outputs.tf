@@ -176,6 +176,15 @@ output "rotator_doppler_token_parameters" {
   value       = local.rotator_doppler_token_parameters
 }
 
+output "rotator_doppler_oidc" {
+  description = "What doppler/oidc.tf's rotator identity trusts: the account's STS issuer, the audience, and the rotator worker's role."
+  value = {
+    issuer   = aws_iam_outbound_web_identity_federation.this.issuer_identifier
+    audience = local.rotator_doppler_oidc_audience
+    role_arn = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/${module.rotator.worker_role_name}"
+  }
+}
+
 output "rotator_railway_token_parameters" {
   description = "Where the rotator-cog Doppler config's sync puts each Railway project token (see the README)."
   value       = local.rotator_railway_token_parameters
