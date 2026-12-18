@@ -65,6 +65,10 @@ jobs:
       aws-plan-role-arn: ${{ vars.AWS_PLAN_ROLE_ARN }}
       aws-apply-role-arn: ${{ vars.AWS_APPLY_ROLE_ARN }}
       aws-region: ${{ vars.AWS_REGION }}
+      # Doppler for the plan and the apply: GitHub's OIDC token traded for a
+      # token of infra-pages-read (doppler/oidc.tf), in place of the
+      # DOPPLER_TOKEN line of TERRAFORM_PLAN_ENV and TERRAFORM_APPLY_ENV.
+      doppler-identity: ${{ vars.DOPPLER_PAGES_IDENTITY }}
       # Constants this configuration copies from the repositories that own
       # them, checked against their main: main is what they release, and
       # this applies on merge to main. A coordinated change lands in the
