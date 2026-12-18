@@ -41,6 +41,8 @@ locals {
     "dev.deejaytools.com"           = "deejaytools-com"
     "www.deejaytools.com"           = "deejaytools-com"
     "kaianolevine.com"              = "website-astro-landing"
+    "libby.kaianolevine.com"        = "website-astro-landing"
+    "links.kaianolevine.com"        = "website-astro-landing"
     "kwalla.dance"                  = "kwalla-dance"
     "dev.software.kaianolevine.com" = "website-astro-software"
     "software.kaianolevine.com"     = "website-astro-software"
