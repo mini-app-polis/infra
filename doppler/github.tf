@@ -315,8 +315,14 @@ locals {
         # CLOUDFLARE_PAGES_API_TOKEN: the pipeline's deploy uploads the site
         # with it.
         secrets = { CLOUDFLARE_PAGES_API_TOKEN = "prd.CLOUDFLARE_PAGES_API_TOKEN" }
-        # The page reads no build-time values.
-        variables = {}
+        # The site's build-time values (ci.yml's site-build-env): the unlisted
+        # pages call the API in the browser, and /libby's booking renders
+        # Turnstile.
+        variables = {
+          PUBLIC_API_URL_DEVELOPMENT = "prd.KAIANO_API_BASE_URL_DEV"
+          PUBLIC_API_URL_PRODUCTION  = "prd.PUBLIC_API_URL"
+          PUBLIC_TURNSTILE_SITE_KEY  = "prd.PUBLIC_TURNSTILE_SITE_KEY"
+        }
         literals = merge(
           try({ SITE_URL_DEVELOPMENT = local.pages_dev_urls["website-astro-landing"] }, {}),
           try({ SITE_URL_PRODUCTION = local.pages_production_urls["website-astro-landing"] }, {}),
