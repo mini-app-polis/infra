@@ -9,6 +9,12 @@
 
 mock_provider "doppler" {}
 
+# deejaytools-com's project is imported (github.tf), and a mocked provider
+# cannot import: the test stands it in.
+override_resource {
+  target = doppler_project.repository["deejaytools-com"]
+}
+
 override_data {
   target = data.terraform_remote_state.infra
   values = {
@@ -35,7 +41,8 @@ override_data {
         AWS_DEPLOY_ROLE_ARN = "arn:aws:iam::123456789012:role/deejay-intake-ci-deploy"
         AWS_FUNCTION_NAME   = "deejay-intake-worker"
       }
-      ci_roles = {}
+      ci_roles         = {}
+      development_cogs = {}
       watcher = {
         AWS_DEPLOY_ROLE_ARN = "arn:aws:iam::123456789012:role/watcher-deploy"
         AWS_FUNCTION_NAME   = "watcher-worker"

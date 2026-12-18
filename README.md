@@ -403,12 +403,19 @@ after the pipeline on every push to main that passed, and it runs on demand
 with `gh workflow run doppler.yml -R mini-app-polis/infra`. It plans, refuses
 destroys and replacements unless the merged pull request carries the
 `allow-destroy` label (as the root's apply does), applies, then writes the
-references. Its token is `DOPPLER_TOKEN_TERRAFORM`, a production
-environment secret only that job reads: a Doppler service account that
-manages every project. On Doppler's Team plan any role that can see a
-project can read its secrets, so this token reads the whole vault; the
-control is the environment, which deploys only from main, as for the root's
-AdministratorAccess apply role. Terraform does not write the references
+references. Its Doppler access is the `infra-doppler` service account,
+which manages every project. The job trades GitHub's OIDC token for a
+short-lived token of that account's identity (`doppler/oidc.tf`), which
+accepts only this repository's `production` environment, pinned by the
+repository's immutable ids as the AWS roles are; its id reaches the
+workflow as the Actions variable `DOPPLER_TERRAFORM_IDENTITY`. Until that
+variable exists, it uses the stored `DOPPLER_TOKEN_TERRAFORM`, a production
+environment secret only that job reads. On Doppler's Team plan any role that
+can see a project can read its secrets, so this access reads the whole
+vault; the control is the environment, which deploys only from main, as for
+the root's AdministratorAccess apply role. The nightly drift check reads
+the Pages values the same way, as `infra-pages-read` (a viewer of
+`mini-app-polis-pages` / `prd` only), through `DOPPLER_PAGES_IDENTITY`. Terraform does not write the references
 themselves, since a `doppler_secret` resource keeps the value its reference
 resolves to in state. `scripts/doppler_references.py` writes them from
 `doppler/`'s `references` output.

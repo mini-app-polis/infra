@@ -7,6 +7,12 @@
 
 mock_provider "doppler" {}
 
+# deejaytools-com's project is imported (github.tf), and a mocked provider
+# cannot import: the test stands it in.
+override_resource {
+  target = doppler_project.repository["deejaytools-com"]
+}
+
 override_data {
   target = data.terraform_remote_state.infra
   values = {
@@ -14,6 +20,7 @@ override_data {
       doppler_consumers = {}
       cogs              = {}
       ci_roles          = {}
+      development_cogs  = {}
       watcher = {
         AWS_DEPLOY_ROLE_ARN = "arn:aws:iam::123456789012:role/watcher-deploy"
         AWS_FUNCTION_NAME   = "watcher-worker"
@@ -73,8 +80,8 @@ run "railway_settings_services" {
   }
 
   assert {
-    condition     = output.railway_settings_services["DB_BACKUP_BUCKET"] == ["db-backup"]
-    error_message = "A db-ops cron's own setting names other services than its own."
+    condition     = toset(output.railway_settings_services["DB_BACKUP_BUCKET"]) == toset(["db-backup", "db-drill"])
+    error_message = "The backup bucket's setting names services other than the backup and the restore drill, the two crons that read it."
   }
 
   assert {
