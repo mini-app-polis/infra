@@ -267,8 +267,13 @@ locals {
           TERRAFORM_PLAN_APP_CLIENT_ID   = "prd.INFRA_READ_APP_CLIENT_ID"
           TERRAFORM_PLAN_APP_PRIVATE_KEY = "prd.INFRA_READ_APP_PRIVATE_KEY"
         }
+        # Literals: the AWS roles, and the Doppler identities the workflows
+        # trade GitHub OIDC tokens for (oidc.tf).
         variables = {}
-        literals  = local.root.ci_roles
+        literals = merge(local.root.ci_roles, {
+          DOPPLER_TERRAFORM_IDENTITY = doppler_service_account_identity.infra_doppler_github.slug
+          DOPPLER_PAGES_IDENTITY     = doppler_service_account_identity.infra_pages_read_github.slug
+        })
       }
       "infra/production" = {
         repo        = "infra"

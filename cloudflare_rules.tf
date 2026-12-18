@@ -120,6 +120,8 @@ resource "cloudflare_ruleset" "kaianolevine_com_rate_limit" {
   ]
 }
 
+# kaianolevine.com serves only its landing page at /: any other path on the
+# apex (or www), apart from site files, goes to the links page.
 resource "cloudflare_ruleset" "kaianolevine_com_redirect" {
   zone_id = cloudflare_zone.this["kaianolevine.com"].id
   name    = "default"
@@ -129,15 +131,15 @@ resource "cloudflare_ruleset" "kaianolevine_com_redirect" {
   rules = [
     {
       ref         = "c457627d66ee4613a7bca34d43a9ad2b"
-      description = "kaianolevine -> wcs.kaianolevine"
+      description = "kaianolevine unknown path -> links.kaianolevine"
       expression  = "(http.host eq \"kaianolevine.com\" or http.host eq \"www.kaianolevine.com\")\nand (http.request.uri.path ne \"/\")\nand not (\n  starts_with(http.request.uri.path, \"/assets/\")\n  or http.request.uri.path eq \"/favicon.ico\"\n  or http.request.uri.path eq \"/favicon.png\"\n  or http.request.uri.path eq \"/favicon-96x96.png\"\n  or http.request.uri.path eq \"/favicon.svg\"\n  or starts_with(http.request.uri.path, \"/favicon\")\n  or starts_with(http.request.uri.path, \"/apple-touch-icon\")\n  or http.request.uri.path eq \"/site.webmanifest\"\n  or http.request.uri.path eq \"/robots.txt\"\n  or starts_with(http.request.uri.path, \"/sitemap\")\n  or starts_with(http.request.uri.path, \"/cdn-cgi/\")\n  or starts_with(http.request.uri.path, \"/.well-known/\")\n)"
       action      = "redirect"
       action_parameters = {
         from_value = {
-          status_code           = 301
-          preserve_query_string = true
+          status_code           = 302
+          preserve_query_string = false
           target_url = {
-            expression = "concat(\"https://wcs.kaianolevine.com\", http.request.uri.path)"
+            value = "https://links.kaianolevine.com/"
           }
         }
       }
