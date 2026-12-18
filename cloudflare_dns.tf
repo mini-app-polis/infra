@@ -56,6 +56,8 @@ locals {
     "kaianolevine.com MX"                          = { zone = "kaianolevine.com", type = "MX", name = "kaianolevine.com", content = "smtp.google.com", proxied = false, ttl = 1, priority = 1 }
     "kaianolevine.com TXT"                         = { zone = "kaianolevine.com", type = "TXT", name = "kaianolevine.com", content = "\"brevo-code:3f35e457274d148d4e25e13f158f84fd\"", proxied = false, ttl = 3600, priority = null }
     "kaianolevine.com TXT #2"                      = { zone = "kaianolevine.com", type = "TXT", name = "kaianolevine.com", content = "\"v=spf1 include:_spf.google.com include:spf.brevo.com ~all\"", proxied = false, ttl = 1, priority = null }
+    "libby.kaianolevine.com CNAME"                 = { zone = "kaianolevine.com", type = "CNAME", name = "libby.kaianolevine.com", content = "website-astro-landing.pages.dev", proxied = true, ttl = 1, priority = null }
+    "links.kaianolevine.com CNAME"                 = { zone = "kaianolevine.com", type = "CNAME", name = "links.kaianolevine.com", content = "website-astro-landing.pages.dev", proxied = true, ttl = 1, priority = null }
     "software.kaianolevine.com CNAME"              = { zone = "kaianolevine.com", type = "CNAME", name = "software.kaianolevine.com", content = "website-astro-software.pages.dev", proxied = true, ttl = 1, priority = null }
     "tech.kaianolevine.com CNAME"                  = { zone = "kaianolevine.com", type = "CNAME", name = "tech.kaianolevine.com", content = "website-astro-software.pages.dev", proxied = true, ttl = 1, priority = null }
     "wcs.kaianolevine.com CNAME"                   = { zone = "kaianolevine.com", type = "CNAME", name = "wcs.kaianolevine.com", content = "website-astro-wcs.pages.dev", proxied = true, ttl = 1, priority = null }
