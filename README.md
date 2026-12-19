@@ -267,23 +267,12 @@ A layer's zip is uploaded directly, which Lambda caps at 50 MB.
 
 ## rotator-cog's tokens
 
-rotator-cog writes new secret values into Doppler, so its worker holds two
-Doppler service tokens, one for the `prd` config and one for `dev`. They
-live outside `/mini-app-polis/` (`terraform output
-rotator_doppler_token_parameters`), so Doppler's sync role and the other
-workers' grants never reach them; the `rotator-worker` role may read those
-two parameters, its Railway and Cloudflare tokens (below), and nothing else
-outside its own list.
-
-They are put by hand, not declared in Terraform: Terraform reads a
-parameter it manages back on every plan, decrypted, and `infra-plan` may
-read no parameter but the alert address. Mint each token in Doppler, then:
-
-```bash
-export AWS_PROFILE=miniapppolis
-read -rs -p "prd token: " token && printf '%s' "$token" | aws ssm put-parameter --name /rotator/DOPPLER_TOKEN_PRD --type SecureString --overwrite --value file:///dev/stdin; unset token
-read -rs -p "dev token: " token && printf '%s' "$token" | aws ssm put-parameter --name /rotator/DOPPLER_TOKEN_DEV --type SecureString --overwrite --value file:///dev/stdin; unset token
-```
+rotator-cog writes new secret values into Doppler, but its worker holds no
+Doppler token: it reaches `mini-app-polis-secrets` prd and dev as the
+`rotator` service account, by an STS token traded at Doppler (see "Doppler
+layout" below, and `doppler/oidc.tf`). The `rotator-worker` role may read its
+Doppler identity's id, its Railway and Cloudflare tokens (below), and
+nothing else outside its own list.
 
 It also redeploys the Railway services that read a rotated secret at boot,
 with Railway project tokens of its own. A project token reaches one
