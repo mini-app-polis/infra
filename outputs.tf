@@ -171,11 +171,6 @@ output "producer_user_name" {
   value       = aws_iam_user.producer.name
 }
 
-output "rotator_doppler_token_parameters" {
-  description = "Put each Doppler service token here by hand, as a SecureString (see the README)."
-  value       = local.rotator_doppler_token_parameters
-}
-
 output "rotator_doppler_oidc" {
   description = "What doppler/oidc.tf's rotator identity trusts: the account's STS issuer, the audience, and the rotator worker's role."
   value = {
