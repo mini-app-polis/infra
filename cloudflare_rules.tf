@@ -49,9 +49,11 @@ resource "cloudflare_ruleset" "deejaytools_com_waf_custom" {
 
   rules = [
     {
+      # Covers the dev host too: a scanner reaching dev would wake its
+      # sleeping API and database for nothing.
       ref         = "0b32c468bc9b43d483bc4db8236a15bd"
       description = "block-scanner-paths"
-      expression  = "   (http.host eq \"api.deejaytools.com\") and ((lower(url_decode(http.request.uri.path)) contains \"/.\" and not starts_with(http.request.uri.path, \"/.well-known/\")) or ends_with(lower(url_decode(http.request.uri.path)), \".php\") or lower(url_decode(http.request.uri.path)) contains \"wp-\" or lower(url_decode(http.request.uri.path)) contains \"tfstate\" or starts_with(http.request.uri.path, \"//\"))"
+      expression  = "(http.host in {\"api.deejaytools.com\" \"api-dev.deejaytools.com\"}) and ((lower(url_decode(http.request.uri.path)) contains \"/.\" and not starts_with(http.request.uri.path, \"/.well-known/\")) or ends_with(lower(url_decode(http.request.uri.path)), \".php\") or lower(url_decode(http.request.uri.path)) contains \"wp-\" or lower(url_decode(http.request.uri.path)) contains \"tfstate\" or starts_with(http.request.uri.path, \"//\"))"
       action      = "block"
       enabled     = true
     },
@@ -156,9 +158,11 @@ resource "cloudflare_ruleset" "kaianolevine_com_waf_custom" {
 
   rules = [
     {
+      # Covers the dev host too: a scanner reaching dev would wake its
+      # sleeping API and database for nothing.
       ref         = "705ecac2b7df44ae90ace85bebe12fe2"
       description = "block-scanner-paths"
-      expression  = "(http.host eq \"api.kaianolevine.com\") and ((lower(url_decode(http.request.uri.path)) contains \"/.\" and not starts_with(http.request.uri.path, \"/.well-known/\")) or ends_with(lower(url_decode(http.request.uri.path)), \".php\") or lower(url_decode(http.request.uri.path)) contains \"wp-\" or lower(url_decode(http.request.uri.path)) contains \"tfstate\" or starts_with(http.request.uri.path, \"//\"))"
+      expression  = "(http.host in {\"api.kaianolevine.com\" \"dev-api.kaianolevine.com\"}) and ((lower(url_decode(http.request.uri.path)) contains \"/.\" and not starts_with(http.request.uri.path, \"/.well-known/\")) or ends_with(lower(url_decode(http.request.uri.path)), \".php\") or lower(url_decode(http.request.uri.path)) contains \"wp-\" or lower(url_decode(http.request.uri.path)) contains \"tfstate\" or starts_with(http.request.uri.path, \"//\"))"
       action      = "block"
       enabled     = true
     },
