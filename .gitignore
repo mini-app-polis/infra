@@ -25,3 +25,6 @@ doppler-snapshot.json
 
 # scripts/fetch_fpcalc.py output, zipped into the fpcalc layer (layers.tf).
 build/
+
+# Python bytecode, from running scripts/ and tests/.
+__pycache__/
