@@ -458,7 +458,7 @@ resource "aws_cloudwatch_metric_alarm" "queue_stalled" {
   metric_name         = "ApproximateAgeOfOldestMessage"
   statistic           = "Maximum"
   period              = 300
-  evaluation_periods  = 1
+  evaluation_periods  = var.stalled_alarm_periods
   threshold           = var.max_receive_count * aws_sqs_queue.jobs.visibility_timeout_seconds
   comparison_operator = "GreaterThanThreshold"
   treat_missing_data  = "notBreaching"

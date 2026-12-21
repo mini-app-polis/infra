@@ -125,6 +125,17 @@ variable "duration_alarm_ratio" {
   }
 }
 
+variable "stalled_alarm_periods" {
+  description = "How many 5-minute periods in a row a job must be past every retry before the stalled-queue alarm fires. Raise it where healthy jobs share a serialised queue and can briefly wait past that point."
+  type        = number
+  default     = 1
+
+  validation {
+    condition     = var.stalled_alarm_periods >= 1 && floor(var.stalled_alarm_periods) == var.stalled_alarm_periods
+    error_message = "stalled_alarm_periods is a whole number of periods, at least 1."
+  }
+}
+
 variable "memory_mb" {
   description = "Lambda scales CPU with memory. Tune against the billed-duration metric."
   type        = number

@@ -142,6 +142,11 @@ module "deejay" {
   # that overran its own deadline.
   duration_alarm_ratio = 0.97
 
+  # Half an hour past the threshold, so about an hour's wait in all: jobs
+  # share this serialised queue, and a healthy backlog alone reaches the
+  # threshold.
+  stalled_alarm_periods = 6
+
   # Serialised: two sweeps of one Drive folder race to upload and archive
   # the same files. FIFO with one message group, so jobs queue without
   # being throttled; 3 receives is then three real failures.
