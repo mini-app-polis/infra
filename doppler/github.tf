@@ -359,6 +359,7 @@ locals {
         # The site's build-time values (ci.yml's site-build-env), the same
         # Doppler values cloudflare_pages_sites.tf gives its Pages project.
         variables = {
+          GOOGLE_CALENDAR_PUBLIC_API_KEY           = "prd.GOOGLE_CALENDAR_PUBLIC_API_KEY"
           PUBLIC_API_URL_DEVELOPMENT               = "prd.KAIANO_API_BASE_URL_DEV"
           PUBLIC_API_URL_PRODUCTION                = "prd.PUBLIC_API_URL"
           PUBLIC_CLERK_PUBLISHABLE_KEY             = "prd.PUBLIC_CLERK_PUBLISHABLE_KEY"
