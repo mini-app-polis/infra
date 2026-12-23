@@ -431,10 +431,19 @@ locals {
       REVIEW_BUDGET_PER_COMMAND_USD = "prd.REVIEW_BUDGET_PER_COMMAND_USD"
       REVIEW_BUDGET_PER_HARVEST_USD = "prd.REVIEW_BUDGET_PER_HARVEST_USD"
       REVIEW_BUDGET_PER_REVIEW_USD  = "prd.REVIEW_BUDGET_PER_REVIEW_USD"
+      # The codebase review's settings: its spending caps in USD, per review
+      # and per calendar month, apart from the caps above; how many
+      # repositories it reviews a month; and the most findings and
+      # improvements one review reports.
+      REVIEW_BUDGET_CODEBASE_MONTHLY_USD   = "prd.REVIEW_BUDGET_CODEBASE_MONTHLY_USD"
+      REVIEW_BUDGET_PER_CODEBASE_USD       = "prd.REVIEW_BUDGET_PER_CODEBASE_USD"
+      REVIEW_CODEBASE_MAX_FINDINGS         = "prd.REVIEW_CODEBASE_MAX_FINDINGS"
+      REVIEW_CODEBASE_MAX_IMPROVEMENTS     = "prd.REVIEW_CODEBASE_MAX_IMPROVEMENTS"
+      REVIEW_CODEBASE_REPOSITORIES_MONTHLY = "prd.REVIEW_CODEBASE_REPOSITORIES_MONTHLY"
       # The reviewer's models, {"promote": model, "agent": model, "command":
-      # model}, and their prices, {model: {input, output, cache_write,
-      # cache_read}} in USD per million tokens: settings, so no model name or
-      # price is in code.
+      # model, "harvest": model, "codebase": model}, and their prices,
+      # {model: {input, output, cache_write, cache_read}} in USD per million
+      # tokens: settings, so no model name or price is in code.
       REVIEW_MODELS       = "prd.REVIEW_MODELS"
       REVIEW_MODEL_PRICES = "prd.REVIEW_MODEL_PRICES"
       # The one GitHub login whose /reviewer comments run the reviewer's chat
