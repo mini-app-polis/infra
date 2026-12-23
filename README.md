@@ -722,7 +722,9 @@ difference, kept where a repository's workflows ask for write themselves.
 branch of every repository on the canonical pipeline: a change arrives only
 by pull request (no approving review), only once every review
 conversation on it is resolved, so the reviewer's findings on a promote
-hold it until each is resolved, and only once `required.yml` from
+hold it until each is resolved, only once that review is over (its check,
+`pipeline / review / finished`, passes whatever the review found, so a
+failed review never holds a merge), and only once `required.yml` from
 mini-app-polis/.github, at the current major's tag, has passed on it. That
 workflow runs the shared secret scan, dependency audit and static analysis
 in the target repository, which cannot remove or edit it. Which

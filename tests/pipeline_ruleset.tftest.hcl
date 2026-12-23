@@ -89,6 +89,11 @@ run "listed_repositories_are_held_with_the_current_majors_workflow" {
   }
 
   assert {
+    condition     = [for c in github_organization_ruleset.this[0].rules[0].required_status_checks[0].required_check : c.context] == ["pipeline / review / finished"]
+    error_message = "A promote waits for its review to finish."
+  }
+
+  assert {
     condition     = length(github_organization_ruleset.this[0].bypass_actors) == 1 && github_organization_ruleset.this[0].bypass_actors[0].actor_id == 456 && github_organization_ruleset.this[0].bypass_actors[0].actor_type == "Integration"
     error_message = "The bypass App is the ruleset's one bypass actor."
   }
