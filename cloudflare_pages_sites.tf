@@ -86,14 +86,16 @@ locals {
       # Deployed by the canonical pipeline, which builds with its own copy
       # of these values (doppler/github.tf).
       production_env = {
-        PUBLIC_API_URL               = local.doppler["PUBLIC_API_URL"]
-        PUBLIC_CLERK_PUBLISHABLE_KEY = local.doppler["PUBLIC_CLERK_PUBLISHABLE_KEY"]
-        PUBLIC_TURNSTILE_SITE_KEY    = local.doppler["PUBLIC_TURNSTILE_SITE_KEY"]
+        GOOGLE_CALENDAR_PUBLIC_API_KEY = local.doppler["GOOGLE_CALENDAR_PUBLIC_API_KEY"]
+        PUBLIC_API_URL                 = local.doppler["PUBLIC_API_URL"]
+        PUBLIC_CLERK_PUBLISHABLE_KEY   = local.doppler["PUBLIC_CLERK_PUBLISHABLE_KEY"]
+        PUBLIC_TURNSTILE_SITE_KEY      = local.doppler["PUBLIC_TURNSTILE_SITE_KEY"]
       }
       preview_env = {
-        PUBLIC_API_URL               = local.doppler["KAIANO_API_BASE_URL_DEV"]
-        PUBLIC_CLERK_PUBLISHABLE_KEY = local.doppler["PUBLIC_CLERK_PUBLISHABLE_KEY_DEV"]
-        PUBLIC_TURNSTILE_SITE_KEY    = local.doppler["PUBLIC_TURNSTILE_SITE_KEY"]
+        GOOGLE_CALENDAR_PUBLIC_API_KEY = local.doppler["GOOGLE_CALENDAR_PUBLIC_API_KEY"]
+        PUBLIC_API_URL                 = local.doppler["KAIANO_API_BASE_URL_DEV"]
+        PUBLIC_CLERK_PUBLISHABLE_KEY   = local.doppler["PUBLIC_CLERK_PUBLISHABLE_KEY_DEV"]
+        PUBLIC_TURNSTILE_SITE_KEY      = local.doppler["PUBLIC_TURNSTILE_SITE_KEY"]
       }
     }
     "website-astro-wcsmn" = {
