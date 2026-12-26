@@ -139,6 +139,13 @@ locals {
     "wiki-curator-cog" = "WIKI_CURATOR_DEPLOY_API_KEY"
   }
 
+  # The development key a worker's own contract suite calls its API with,
+  # synced to its repository as CONTRACT_SUITE_API_KEY, the name the
+  # pipeline's contract stage reads (repository → vault source).
+  worker_contract_keys = {
+    "deejaytools-worker-cog" = "dev.DEEJAYTOOLS_WORKER_COG_API_KEY"
+  }
+
   # Secrets made of several vault values, one `NAME=value` line each
   # (sync key → secret name → env name → vault source). The canonical
   # pipeline's terraform-infra profile reads its provider tokens this way:
@@ -166,10 +173,16 @@ locals {
       for repo, variables in local.worker_deploy_variables : repo => {
         repo        = repo
         environment = null
-        secrets = {
-          for owner, name in local.workflow_machine_keys : name => "prd.${name}"
-          if owner == repo
-        }
+        secrets = merge(
+          {
+            for owner, name in local.workflow_machine_keys : name => "prd.${name}"
+            if owner == repo
+          },
+          {
+            for owner, source in local.worker_contract_keys : "CONTRACT_SUITE_API_KEY" => source
+            if owner == repo
+          },
+        )
         variables = {}
         literals  = variables
       }
