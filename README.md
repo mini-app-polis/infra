@@ -53,6 +53,9 @@ one Terraform root with one state:
 Cog repositories own their **code** and deploy it (`lambda-deploy.yml`,
 `UpdateFunctionCode` only). This repository owns everything else.
 
+What stops when a provider is down or the owner is locked out of it, and what
+to do first: [docs/losing-a-provider.md](docs/losing-a-provider.md).
+
 ## State
 
 Remote, in `s3://mini-app-polis-tfstate-400200465748/infra.tfstate`:
