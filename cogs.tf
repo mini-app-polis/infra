@@ -852,7 +852,18 @@ module "watcher" {
   # 503 or 504 Issue whose route has gone SIGNAL_FAULT_QUIET_HOURS (the
   # API's setting, 24) without the fault. Hourly, so an Issue closes within
   # the hour after its quiet day; a 500's Issue is never closed by it.
+  #
+  # The site check, every minute: watcher-cog's sites.py requests the public
+  # sites from here, outside the platforms that serve them, and pings one
+  # Healthchecks.io check per site that answered. Its own rule because the
+  # tick's five targets are all in use, and its own invocation so a slow
+  # site holds up no folder. A site being down is not an error invocation,
+  # so it never counts toward the error alarm below.
   cron_jobs = {
+    "site-check" = {
+      schedule_expression = "rate(1 minute)"
+      event               = { job = "site-check" }
+    }
     "library-backfill" = {
       schedule_expression = "cron(41 * * * ? *)"
       event               = { job = "library-backfill" }
@@ -906,6 +917,9 @@ module "watcher" {
     # required name with no value fails every watcher's cold start, while
     # watcher-cog skips the music-uploads tick when this is unset or empty.
     NEW_MUSIC_INPUT_FOLDER_ID = "NEW_MUSIC_INPUT_FOLDER_ID"
+    # For the site check, which fails without it. Optional so that a missing
+    # value fails that job alone, not every watcher's cold start.
+    HEALTHCHECKS_PING_KEY = "HEALTHCHECKS_PING_KEY"
   }
 }
 
