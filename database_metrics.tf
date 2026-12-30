@@ -23,8 +23,8 @@ resource "aws_iam_user" "db_poller" {
 data "aws_iam_policy_document" "db_poller" {
   # PutMetricData has no resource-level permissions, so the namespace
   # condition is the whole boundary: this key can write Postgres metrics and
-  # cannot forge an API's or a cog's — the same boundary the API's producer
-  # key has on MiniAppPolis/Api (account.tf).
+  # cannot forge an API's or a cog's — the same boundary each API's
+  # production key has on MiniAppPolis/Api (account.tf).
   statement {
     actions   = ["cloudwatch:PutMetricData"]
     resources = ["*"]

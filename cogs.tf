@@ -474,9 +474,8 @@ module "deejay_intake" {
 # api-deejaytools' heavy jobs (ecosystem-standards ADR-0020, section 4):
 # song builds, Drive jobs, song lengths, FFmpeg audio checks, waveforms and
 # the deleted-event folder sweep. api-deejaytools enqueues a job when it
-# creates one, with the producer key it already holds
-# (EVALUATION_QUEUE_PRODUCER_KEY_ID, doppler/railway.tf), whose `*-jobs`
-# grant covers this queue (account.tf). The worker claims the job through
+# creates one, with a key of its own that may send to this queue alone
+# (local.api_producers, account.tf). The worker claims the job through
 # api-deejaytools' internal routes as a named machine, does the Drive and
 # FFmpeg work, and posts the result back; claims, leases and retries stay in
 # the API. The queue is deejaytools-worker-jobs.fifo.
@@ -547,8 +546,8 @@ locals {
 # end. Deployed from deejaytools-worker-cog's dev branch; reads that
 # repository's Doppler dev config (dev's Drive root and dev's key for
 # api-dev), and calls back to api-dev. api-deejaytools in development
-# sends to its queue, deejaytools-worker-dev-jobs.fifo, which the producer
-# key's `*-jobs` grant covers as it covers production's. Sized and
+# sends to its queue, deejaytools-worker-dev-jobs.fifo, with its own
+# development key (local.api_producers, account.tf). Sized and
 # serialised as production's, so the two behave alike; idle, it costs
 # nothing.
 module "deejaytools_worker_dev" {
@@ -982,8 +981,8 @@ module "task_refiner" {
 # trusts (doppler/oidc.tf), and trades it for a short-lived Doppler token.
 # Until the identity's id is in place it uses the stored Doppler tokens,
 # one per config, kept outside the prefix Doppler syncs (below).
-# The API enqueues its jobs through the producer's `*-jobs` grant
-# (account.tf), as for every cog.
+# api-kaianolevine-com alone may enqueue its jobs (local.api_producers,
+# account.tf).
 module "rotator" {
   source = "./modules/cog-worker"
 
@@ -1146,10 +1145,13 @@ resource "aws_iam_role_policy" "rotator_doppler_token" {
 # service's long-lived key, none of them an identity that can change IAM.
 locals {
   rotator_iam_users = {
-    "db-backup-reader"   = aws_iam_user.db_backup_reader
-    "db-backup-writer"   = aws_iam_user.db_backup_writer
-    "db-poller"          = aws_iam_user.db_poller
-    "evaluator-producer" = aws_iam_user.producer
+    "api-deejaytools-producer-dev"      = aws_iam_user.api_producer["api-deejaytools-producer-dev"]
+    "api-deejaytools-producer-prd"      = aws_iam_user.api_producer["api-deejaytools-producer-prd"]
+    "api-kaianolevine-com-producer-dev" = aws_iam_user.api_producer["api-kaianolevine-com-producer-dev"]
+    "api-kaianolevine-com-producer-prd" = aws_iam_user.api_producer["api-kaianolevine-com-producer-prd"]
+    "db-backup-reader"                  = aws_iam_user.db_backup_reader
+    "db-backup-writer"                  = aws_iam_user.db_backup_writer
+    "db-poller"                         = aws_iam_user.db_poller
   }
 }
 

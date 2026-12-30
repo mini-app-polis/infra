@@ -1,9 +1,8 @@
 # Resources there is one of per AWS account, shared by every cog.
 #
 # These lived in evaluator-cog's state, behind create_* flags every other
-# cog set to false. Their names still say "evaluator" because renaming a
-# budget or an IAM user replaces it — and replacing the producer user
-# invalidates the access key the API enqueues with.
+# cog set to false. The budget's name still says "evaluator" because
+# renaming a budget replaces it.
 
 data "aws_caller_identity" "current" {}
 
@@ -76,14 +75,116 @@ resource "aws_iam_openid_connect_provider" "github" {
   ]
 }
 
-# ── The API's sending identity ───────────────────────────────────────────
+# ── The APIs' sending identities ─────────────────────────────────────────
 
-# The APIs' one producer identity: api-kaianolevine-com enqueues with it,
-# and api-deejaytools with the same key (doppler/railway.tf) for
-# deejaytools-worker-cog's queue. Its access key is minted by hand straight
-# into Doppler (`aws iam create-access-key --user-name evaluator-producer`), never by
-# Terraform. There is no OIDC path from Railway, so this is the account's
-# one long-lived credential — the thing most worth a rotation reminder.
+# One user per API per environment, each allowed to send only to the queues
+# that API uses there: a key that leaks from one API or from development
+# starts none of the other's work. There is no OIDC path from Railway, so
+# each has a long-lived access key, minted straight into Doppler and rotated
+# by rotator-cog (cogs.tf, local.rotator_iam_users), never by Terraform.
+#
+# A queue is named here before its API can send to it: when an API starts
+# using a new cog's queue, add it to that API's production and development
+# lists. The queues each uses are api-kaianolevine-com's job_queue callers
+# and api-deejaytools' worker_queue.
+#
+# Production's keys also publish their API's request metrics
+# (common-python-utils request_metrics), and api-kaianolevine-com's the
+# pipeline metrics it derives from GitHub's workflow runs
+# (pipeline_metrics.tf). Neither API publishes metrics in development.
+locals {
+  api_producers = {
+    "api-kaianolevine-com-producer-prd" = {
+      queue_arns = [
+        module.deejay.queue_arn,
+        module.deejay_intake.queue_arn,
+        module.deejay_library.queue_arn,
+        module.evaluator.queue_arn,
+        module.rotator.queue_arn,
+        module.task_manager.queue_arn,
+        module.task_refiner.queue_arn,
+        module.transcription.queue_arn,
+        module.wiki_curator.queue_arn,
+      ]
+      metrics_namespaces = ["MiniAppPolis/Api", "MiniAppPolis/Pipeline"]
+    }
+    "api-kaianolevine-com-producer-dev" = {
+      queue_arns = [
+        module.deejay_dev.queue_arn,
+        module.deejay_intake_dev.queue_arn,
+        module.deejay_library_dev.queue_arn,
+        module.evaluator_dev.queue_arn,
+        module.rotator_dev.queue_arn,
+        module.task_manager_dev.queue_arn,
+        module.task_refiner_dev.queue_arn,
+        module.transcription_dev.queue_arn,
+        module.wiki_curator_dev.queue_arn,
+      ]
+      metrics_namespaces = []
+    }
+    "api-deejaytools-producer-prd" = {
+      queue_arns         = [module.deejaytools_worker.queue_arn]
+      metrics_namespaces = ["MiniAppPolis/Api"]
+    }
+    "api-deejaytools-producer-dev" = {
+      queue_arns         = [module.deejaytools_worker_dev.queue_arn]
+      metrics_namespaces = []
+    }
+  }
+}
+
+resource "aws_iam_user" "api_producer" {
+  for_each = local.api_producers
+
+  name = each.key
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+data "aws_iam_policy_document" "api_producer" {
+  for_each = local.api_producers
+
+  # Send, and nothing else: the key can cause work to happen; it cannot
+  # read, drain or dead-letter anything.
+  statement {
+    actions   = ["sqs:SendMessage"]
+    resources = each.value.queue_arns
+  }
+
+  # PutMetricData has no resource-level permissions, so the namespace
+  # condition is the whole boundary: it cannot forge a cog's metrics, but
+  # each API could write the other's, as both publish under MiniAppPolis/Api.
+  dynamic "statement" {
+    for_each = length(each.value.metrics_namespaces) > 0 ? [each.value.metrics_namespaces] : []
+
+    content {
+      actions   = ["cloudwatch:PutMetricData"]
+      resources = ["*"]
+
+      condition {
+        test     = "StringEquals"
+        variable = "cloudwatch:namespace"
+        values   = statement.value
+      }
+    }
+  }
+}
+
+resource "aws_iam_user_policy" "api_producer" {
+  for_each = local.api_producers
+
+  # Renaming replaces it, and Terraform replaces an inline policy by delete
+  # then create — a window where the API cannot enqueue.
+  name   = "send"
+  user   = aws_iam_user.api_producer[each.key].name
+  policy = data.aws_iam_policy_document.api_producer[each.key].json
+}
+
+# The one user both APIs shared, in both environments, before each had its
+# own. Its key keeps working until every API sends with its own key; then
+# the key is deleted and this user and its policy are removed.
 resource "aws_iam_user" "producer" {
   name = "evaluator-producer"
 

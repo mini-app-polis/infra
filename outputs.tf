@@ -166,9 +166,9 @@ output "dispatch_claim_headroom_seconds" {
   }
 }
 
-output "producer_user_name" {
-  description = "Mint its access key by hand, straight into Doppler."
-  value       = aws_iam_user.producer.name
+output "api_producer_user_names" {
+  description = "Each API's sending user per environment. rotator-cog mints their access keys straight into Doppler."
+  value       = [for user in aws_iam_user.api_producer : user.name]
 }
 
 output "rotator_doppler_oidc" {
