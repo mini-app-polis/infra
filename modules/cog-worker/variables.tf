@@ -2,8 +2,8 @@ variable "name" {
   description = <<-DESC
     The cog's short name: "deejay", not "deejay-cog". Every resource is named
     from it, and it is load-bearing — the queue is `<name>-jobs`, and
-    api-kaianolevine-com derives the same queue name from the cog, and the
-    API's producer policy covers `*-jobs`.
+    api-kaianolevine-com derives the same queue name from the cog. An API
+    may send to the queue once local.api_producers (account.tf) names it.
   DESC
   type        = string
 

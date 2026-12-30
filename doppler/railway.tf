@@ -118,8 +118,12 @@ locals {
     "DISCORD_WEBHOOK_URL_ACTIVITY",
     "DISCORD_WEBHOOK_URL_ERRORS",
     "ENVIRONMENT",
-    # The producer key (account.tf): it enqueues deejaytools-worker-cog's
-    # jobs on deejaytools-worker-jobs.fifo.
+    # Its own sending key (account.tf): it may enqueue
+    # deejaytools-worker-cog's jobs and nothing else.
+    "DEEJAYTOOLS_QUEUE_PRODUCER_KEY_ID",
+    "DEEJAYTOOLS_QUEUE_PRODUCER_SECRET",
+    # The key it shared with api-kaianolevine-com, read until its release
+    # that reads the one above is in production.
     "EVALUATION_QUEUE_PRODUCER_KEY_ID",
     "EVALUATION_QUEUE_PRODUCER_SECRET",
     "FEEDBACK_FROM_EMAIL",

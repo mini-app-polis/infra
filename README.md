@@ -6,7 +6,7 @@ one Terraform root with one state:
 - `state.tf` — the bucket this repository's own state lives in
 - `account.tf` — one-per-account resources: the budget, the GitHub OIDC
   provider, outbound identity federation (STS tokens for services outside
-  AWS), and the API's producer user
+  AWS), and each API's sending user per environment
 - `doppler.tf` — the role Doppler assumes to sync secrets into Parameter
   Store
 - `ci.tf` — the roles this repository's workflow plans and applies with
@@ -26,8 +26,8 @@ one Terraform root with one state:
   database's alarms (unreachable, connections, WAL archive), emailed
   through their own SNS topic
 - `pipeline_metrics.tf` — the canonical pipeline's metrics, which
-  api-kaianolevine-com publishes under `MiniAppPolis/Pipeline` with the
-  producer key: the `mini-app-polis-pipeline` dashboard (each stage's
+  api-kaianolevine-com publishes under `MiniAppPolis/Pipeline` with its
+  own production key: the `mini-app-polis-pipeline` dashboard (each stage's
   duration and failure rate) and the alarm on a failing streak on main,
   emailed through its own SNS topic. Per-repository delivery figures are on
   Pipeline Health

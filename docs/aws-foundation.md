@@ -36,15 +36,15 @@ placeholder it was created with.
 against a 50 MB limit. No ECR, no build-and-push, no
 "which image is actually deployed".
 
-**No access key in Terraform.** The producer's IAM user and its send-only policy
-are managed; its key is minted by hand into Doppler, because Terraform would
-hold that secret in plaintext local state.
+**No access key in Terraform.** Each API's sending IAM users and their send-only
+policies are managed; their keys are minted straight into Doppler by
+rotator-cog, because Terraform would hold them in its state.
 
 ## What exists
 
 Queue and DLQ with a redrive policy, the worker function and its execution role,
-the event source mapping, a log group with retention, the send-only producer
-user, the GitHub OIDC provider and a deploy role scoped to this repository, a
+the event source mapping, a log group with retention, the send-only
+producer users, the GitHub OIDC provider and a deploy role scoped to this repository, a
 monthly budget, and a DLQ alarm with an SNS topic behind it.
 
 Two things were verified rather than assumed:

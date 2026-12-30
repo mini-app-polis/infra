@@ -3,15 +3,16 @@
 
     python3 scripts/check_rotator_iam_users.py PATH/TO/secrets/inventory.yaml
 
-rotator-cog owns which IAM users' access keys it rotates: the iam_user of
-each aws-access-key entry in its secrets/inventory.yaml. cogs.tf repeats
+rotator-cog owns which IAM users' access keys it rotates: the iam_user (or
+one per config) of each aws-access-key entry in its secrets/inventory.yaml. cogs.tf repeats
 them in local.rotator_iam_users, the users its role may mint and delete
 keys for. A user missing here fails its rotation; one here the inventory
 does not name is a grant nothing uses. CI runs this against rotator-cog's
 main.
 
 Reads the inventory without a YAML parser (stdlib only): each iam_user must
-stay a plain `iam_user: <name>` line.
+stay on one line, as `iam_user: <name>` or
+`iam_user: {<config>: <name>, ...}`.
 """
 
 from __future__ import annotations
@@ -25,11 +26,20 @@ LOCAL_NAME = "rotator_iam_users"
 
 
 def rotated_users(inventory: Path) -> set[str]:
-    """Every `iam_user:` value in the inventory."""
-    names = {
-        name.strip("'\"")
-        for name in re.findall(r"^\s+iam_user:\s*(\S+)", inventory.read_text(), re.M)
-    }
+    """Every IAM user an `iam_user:` line in the inventory names."""
+    names: set[str] = set()
+    for line in re.findall(r"^[ \t]+iam_user:(.*)$", inventory.read_text(), re.M):
+        value = line.partition(" #")[0].strip()
+        found = [value]
+        if value.startswith("{") and value.endswith("}"):
+            found = [pair.partition(":")[2] for pair in value[1:-1].split(",")]
+        found = [name.strip().strip("'\"") for name in found]
+        if not all(re.fullmatch(r"[\w+=.@-]+", name) for name in found):
+            raise SystemExit(
+                f"{inventory}: cannot read `iam_user:{line}`; keep it on one line, "
+                f"or update {Path(__file__).name} to read it"
+            )
+        names.update(found)
     if not names:
         raise SystemExit(
             f"{inventory}: no `iam_user: <name>` found; update {Path(__file__).name} to read it"
