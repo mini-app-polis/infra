@@ -48,7 +48,7 @@ resource "aws_cloudwatch_metric_alarm" "api_p95_latency" {
   threshold           = local.api_p95_alarm_ms
   comparison_operator = "GreaterThanThreshold"
   # No requests is not slow requests. An API that stops answering entirely
-  # is the deploy smoke test's and Railway's restart policy's to catch.
+  # is the site check's to catch (watcher, cogs.tf).
   treat_missing_data = "notBreaching"
 
   dimensions = {
